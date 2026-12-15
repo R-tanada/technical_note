@@ -48,9 +48,11 @@ def esc(value: str) -> str:
 class TexMath:
     """Small, dependency-free TeX subset for common technical-note equations."""
 
-    def __init__(self, source: str):
+    def __init__(self, source: str, *, lower_radicals: bool = False):
         self.source = source.strip()
         self.pos = 0
+        self.lower_radicals = lower_radicals
+        self.fraction_depth = 0
 
     def parse(self) -> str:
         body = self.sequence()
@@ -84,10 +86,18 @@ class TexMath:
             if char == "\\":
                 command = self.command()
                 if command == "frac":
-                    numerator, denominator = self.atom(), self.atom()
+                    self.fraction_depth += 1
+                    try:
+                        numerator, denominator = self.atom(), self.atom()
+                    finally:
+                        self.fraction_depth -= 1
                     parts.append(f"<mfrac>{numerator}{denominator}</mfrac>")
                 elif command == "sqrt":
-                    parts.append(f"<msqrt>{self.atom()}</msqrt>")
+                    radicand = self.atom()
+                    if self.lower_radicals or self.fraction_depth > 0:
+                        parts.append(f'<msqrt><mrow class="radicand-centered">{radicand}</mrow></msqrt>')
+                    else:
+                        parts.append(f"<msqrt>{radicand}</msqrt>")
                 elif command == "begin":
                     environment = self.raw_group()
                     end_marker = f"\\end{{{environment}}}"
@@ -103,7 +113,8 @@ class TexMath:
                             cells = "".join(f"<mtd><mrow>{TexMath(cell).sequence()}</mrow></mtd>" for cell in row.split("&"))
                             table_rows.append(f"<mtr>{cells}</mtr>")
                         columns = "right left" if environment == "aligned" else "center"
-                        table = f'<mtable columnalign="{columns}" rowspacing="0.35em">{"".join(table_rows)}</mtable>'
+                        displaystyle = ' displaystyle="true"' if environment in {"matrix", "bmatrix", "pmatrix", "vmatrix"} else ""
+                        table = f'<mtable columnalign="{columns}"{displaystyle} rowspacing="0.35em">{"".join(table_rows)}</mtable>'
                         if environment == "bmatrix":
                             table = f'<mrow><mo fence="true" stretchy="true">[</mo>{table}<mo fence="true" stretchy="true">]</mo></mrow>'
                         elif environment == "pmatrix":
@@ -170,9 +181,17 @@ class TexMath:
             self.pos += 1
             command = self.command(after_slash=False)
             if command == "frac":
-                return f"<mfrac>{self.atom()}{self.atom()}</mfrac>"
+                self.fraction_depth += 1
+                try:
+                    numerator, denominator = self.atom(), self.atom()
+                finally:
+                    self.fraction_depth -= 1
+                return f"<mfrac>{numerator}{denominator}</mfrac>"
             if command == "sqrt":
-                return f"<msqrt>{self.atom()}</msqrt>"
+                radicand = self.atom()
+                if self.lower_radicals or self.fraction_depth > 0:
+                    return f'<msqrt><mrow class="radicand-centered">{radicand}</mrow></msqrt>'
+                return f"<msqrt>{radicand}</msqrt>"
             if command in {"mathrm", "text", "operatorname"}:
                 text = self.raw_group()
                 tag = "mtext" if command == "text" else "mi"
@@ -243,7 +262,10 @@ class NoteRenderer(mistune.HTMLRenderer):
         return raw_html
 
     def table(self, text: str) -> str:
-        return f'<div class="table-wrap"><table>\n{text}</table></div>\n'
+        header = re.search(r"<thead>\s*<tr>(.*?)</tr>", text, re.S)
+        column_count = len(re.findall(r"<th(?:\s|>)", header.group(1))) if header else 0
+        table_class = ' class="wide-table"' if column_count >= 6 else ""
+        return f'<div class="table-wrap"><table{table_class}>\n{text}</table></div>\n'
 
     def table_body(self, text: str) -> str:
         return f"<tbody>\n{text}</tbody>\n" if text.strip() else ""
@@ -488,6 +510,28 @@ def protect_math(source: str) -> tuple[str, dict[str, tuple[str, bool]]]:
     return "\n".join(output), math_map
 
 
+
+def render_aligned_equation(formula: str) -> str | None:
+    match = re.fullmatch(r"\s*\\begin\{aligned\}(.*?)\\end\{aligned\}\s*", formula, re.S)
+    if not match:
+        return None
+    rows = [row.strip() for row in re.split(r"\\\\", match.group(1)) if row.strip()]
+    rendered_rows = []
+    for row in rows:
+        cells = row.split("&")
+        if len(cells) != 2:
+            return None
+        label = TexMath(cells[0]).sequence()
+        expression = TexMath(cells[1]).sequence()
+        rendered_rows.append(
+            '<div class="aligned-equation-row">'
+            f'<span class="aligned-equation-label"><math xmlns="{MATH_NS}"><mstyle displaystyle="true"><mrow>{label}</mrow></mstyle></math></span>'
+            f'<span class="aligned-equation-expression"><math xmlns="{MATH_NS}"><mstyle displaystyle="true"><mrow>{expression}</mrow></mstyle></math></span>'
+            '</div>'
+        )
+    return '<div class="aligned-equation">' + "".join(rendered_rows) + '</div>'
+
+
 def render_markdown(source: str, *, gfm: bool = True) -> str:
     protected, math_map = protect_math(source)
     if gfm:
@@ -502,9 +546,11 @@ def render_markdown(source: str, *, gfm: bool = True) -> str:
     )
     rendered = parser(protected)
     for token, (formula, display) in math_map.items():
-        math_html = TexMath(formula).parse()
+        aligned_html = render_aligned_equation(formula)
+        math_html = aligned_html or TexMath(formula, lower_radicals=not display).parse()
         if display:
-            math_html = math_html.replace("<math ", '<math display="block" ', 1)
+            if aligned_html is None:
+                math_html = math_html.replace("<math ", '<math display="block" ', 1)
             rendered = rendered.replace(f"<p>{token}</p>", f'<div class="equation">{math_html}</div>')
         else:
             rendered = rendered.replace(token, math_html)
@@ -623,4 +669,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
 

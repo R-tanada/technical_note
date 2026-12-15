@@ -26,16 +26,32 @@ $$
 \end{aligned}
 $$
 
+$$
+\alpha = \frac{2}{3}\left(a - \frac{1}{2}b - \frac{1}{2}c\right)
+$$
+
 三相平衡で零相成分がないときは $0=0$ となり、αβの2成分で表せます。
 
 ## αβからdqへの変換（Park変換）
 
 $$
+q = -\alpha\sin\theta + \beta\cos\theta
+$$
+
+$$
 \begin{aligned}
-d &= \alpha\cos\theta + \beta\sin\theta \\
-q &= -\alpha\sin\theta + \beta\cos\theta
+d &= \alpha\,\cos\theta + \beta\,\sin\theta \\
+q &= -\alpha\,\sin\theta + \beta\,\cos\theta
 \end{aligned}
 $$
+
+$$
+\begin{aligned}
+d &= \alpha\,\cos\theta + \beta\,\sin\theta \\
+&= -\alpha\,\sin\theta + \beta\,\cos\theta + \beta\,\cos\theta
+\end{aligned}
+$$
+
 
 行列では、次の変換です。
 
@@ -94,8 +110,8 @@ print(park(3.0, 4.0, math.radians(30)))
 
 $$
 \begin{aligned}
-\alpha &= d\cos\theta - q\sin\theta \\
-\beta &= d\sin\theta + q\cos\theta
+\alpha &= d\,\cos\theta - q\,\sin\theta \\
+\beta &= d\,\sin\theta + q\,\cos\theta
 \end{aligned}
 $$
 
@@ -110,3 +126,4 @@ $$
 
 - [Microchip: Park Transformation](https://onlinedocs.microchip.com/oxy/GUID-69278EBA-9F00-4CEE-8103-2998236856BD-en-US-2/GUID-E2A5F9A6-4D58-48EC-9935-6E24D8D78485.html)
 - [MathWorks: Clarke and Park Transforms](https://www.mathworks.com/discovery/clarke-and-park-transforms.html)
+

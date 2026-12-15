@@ -1,6 +1,18 @@
 // markdown_to_html.py が生成します。直接編集しないでください。
 window.techNotes = [
   {
+    "title": "表表示テスト",
+    "category": "テスト",
+    "date": "2026-12-16",
+    "description": "Markdown表の幅・揃え・セル内書式を確認するページ",
+    "tags": [
+      "Markdown",
+      "表",
+      "表示確認"
+    ],
+    "path": "notes/表表示テスト/表表示テスト.html"
+  },
+  {
     "title": "dq変換の基本",
     "category": "モーター制御",
     "date": "2026-12-15",
@@ -48,5 +60,17 @@ window.techNotes = [
       "HTML"
     ],
     "path": "notes/使い方/使い方.html"
+  },
+  {
+    "title": "数式表示テスト",
+    "category": "テスト",
+    "date": "2026-12-15",
+    "description": "ルート・分数・行列などの表示を確認するページ",
+    "tags": [
+      "数式",
+      "表示確認",
+      "MathML"
+    ],
+    "path": "notes/数式表示テスト/数式表示テスト.html"
   }
 ];
