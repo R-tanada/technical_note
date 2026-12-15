@@ -2,7 +2,7 @@
 title: dq変換の基本
 category: モーター制御
 date: 2026-12-15
-description: 三相交流を回転座標系へ変換する考え方、式、座標図と計算例。
+description: 三相交流をdq軸へ変換
 tags: [dq変換, Park変換, PMSM, FOC]
 ---
 
