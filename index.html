@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="自分用の技術ノート。技術メモを探して、すぐに開けます。">
+  <title>技術ノート</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/notes-data.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="技術ノート ホーム"><span class="brand-mark">技</span><span>技術ノート</span></a>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">技術ノート</h1>
+    </section>
+
+    <section class="toolbar" aria-label="ノートを探す">
+      <label class="search-box" for="note-search">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="note-search" type="search" placeholder="タイトル・内容・タグで検索" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <div class="filter-row" id="category-filters" aria-label="カテゴリで絞り込み">
+        <button class="filter-button is-active" type="button" data-category="all" aria-pressed="true">すべて</button>
+      </div>
+    </section>
+
+    <section class="notes-section" aria-labelledby="notes-heading">
+      <div class="section-heading">
+        <div><h2 id="notes-heading">ノート一覧</h2></div>
+        <p class="result-count" id="result-count" aria-live="polite"></p>
+      </div>
+      <div class="note-grid" id="note-list"></div>
+      <div class="empty-state" id="empty-state" hidden>
+        <span class="empty-icon" aria-hidden="true">⌕</span>
+        <h3>ノートが見つかりません</h3>
+        <p>検索語やカテゴリを変えてみてください。</p>
+      </div>
+    </section>
+
+    <p class="add-note-link"><a href="notes/how-to-use/how-to-use.html">ノートの追加方法</a><span> · </span><a href="templates/note-template.md">Markdownひな形</a></p>
+  </main>
+
+  <footer class="site-footer"><p>技術ノート</p></footer>
+</body>
+</html>

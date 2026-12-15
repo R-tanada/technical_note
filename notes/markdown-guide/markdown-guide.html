@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Markdownの基本から改行、数式、コード、変換ツールの対応範囲までを調べるためのリファレンス。">
+  <title>Markdown文法リファレンス | 技術ノート</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <script src="../../assets/js/article.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="header-inner"><a class="brand" href="../../index.html"><span class="brand-mark">技</span><span>技術ノート</span></a></div></header>
+  <main class="article-shell">
+    <nav class="breadcrumb" aria-label="パンくず"><a href="../../index.html">ノート一覧</a>　/　書き方ガイド</nav>
+    <header class="article-header"><span class="category-label">書き方ガイド</span><h1>Markdown文法リファレンス</h1><div class="article-meta"><time datetime="2026-12-15">2026.12.15</time><span>#Markdown　#書き方　#文法　#変換</span></div></header>
+    <article class="article-content">
+<p>このページでは、技術ノートを書くときに使うMarkdownの書き方をまとめます。<strong>例はコード枠の中に書いてある文字を、そのままMarkdown原稿へコピーして使えます。</strong></p>
+<blockquote>
+<p>このノートでは、CommonMark 0.31.2を土台に、GitHub Flavored Markdown（GFM）0.29の拡張を加えた書き方を基準にします。数式だけは技術ノート用のTeX風拡張です。Markdownに全ツール共通の単一仕様はないため、この組み合わせを原稿のルールにします。</p>
+</blockquote>
+<h2>まず覚えること</h2>
+<ul>
+<li>Markdownファイルの拡張子は <code>.md</code> です。</li>
+<li>見出しや箇条書きなどは、行頭の記号で表します。</li>
+<li>空行を入れると段落やブロックを分けられます。</li>
+<li>ノートは <code>notes/ノート名/ノート名.md</code> に作り、変換コマンドでHTMLにします。</li>
+<li>変換HTMLは自動生成物です。編集するのはMarkdown原稿です。</li>
+</ul>
+<h2>ノートの先頭情報（Front matter）</h2>
+<p>各Markdownファイルの先頭には、ノート一覧に出す情報を記入します。最初と最後の <code>---</code> を含めてください。</p>
+<pre><code class="language-yaml">---
+title: ベアリングの基礎
+category: 機械要素
+date: 2026-12-15
+description: ベアリングの種類と選定時に確認する項目。
+tags: [ベアリング, 軸受, 選定]
+---
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+  <th align="left">項目</th>
+  <th align="center">必須</th>
+  <th align="left">用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td align="left"><code>title</code></td>
+  <td align="center">必須</td>
+  <td align="left">記事タイトル</td>
+</tr>
+<tr>
+  <td align="left"><code>category</code></td>
+  <td align="center">必須</td>
+  <td align="left">一覧のカテゴリ絞り込み</td>
+</tr>
+<tr>
+  <td align="left"><code>date</code></td>
+  <td align="center">必須</td>
+  <td align="left"><code>YYYY-MM-DD</code> 形式の日付。新しい順に並びます</td>
+</tr>
+<tr>
+  <td align="left"><code>description</code></td>
+  <td align="center">任意</td>
+  <td align="left">一覧カードに出る短い説明</td>
+</tr>
+<tr>
+  <td align="left"><code>tags</code></td>
+  <td align="center">任意</td>
+  <td align="left">一覧表示と検索に使うタグ。<code>[タグ1, タグ2]</code> の形</td>
+</tr>
+</tbody>
+</table></div>
+<p>値にコロンや <code>#</code> を含める場合は、引用符で囲みます。タグ内にカンマを含む値は使わないでください。</p>
+<h2>段落と改行</h2>
+<h3>段落を分ける</h3>
+<p>空行を1行入れると段落が分かれます。</p>
+<pre><code class="language-markdown">これは1つ目の段落です。
+
+これは2つ目の段落です。
+</code></pre>
+<p>空行がない行末の改行は「ソフト改行」です。この変換ツールでは、基本的に同じ段落内の空白として扱います。画面幅に応じてブラウザが折り返します。</p>
+<h3>同じ段落内で行を分ける（強制改行）</h3>
+<p>行末に半角バックスラッシュ <code>\</code> を1つ置いてから改行します。</p>
+<pre><code class="language-markdown">住所：東京都千代田区\
+建物：技術ビル 3階
+</code></pre>
+<p>HTMLでは <code>&lt;br&gt;</code> になり、段落を分けずに次の行へ移ります。行末の半角スペースを2個以上置く書き方もCommonMarkで使われますが、エディターが末尾スペースを削除することがあるので、このノートではバックスラッシュをおすすめします。</p>
+<h3>コードや数式の中の改行</h3>
+<p>コードフェンスの中では入力した行がそのまま残ります。独立した数式の中では、複数行の揃えに <code>aligned</code> を使えます（数式の節を参照）。</p>
+<h2>見出し</h2>
+<p>行頭の <code>#</code> の数で見出しレベルを指定します。<code>#</code> の後ろには空白を入れます。</p>
+<pre><code class="language-markdown"># 大見出し（レベル1）
+## 見出し（レベル2）
+### 小見出し（レベル3）
+#### レベル4
+##### レベル5
+###### レベル6
+</code></pre>
+<p>記事タイトルはFront matterの <code>title</code> に書きます。本文では通常 <code>##</code> から始めると、記事タイトルとの階層が分かりやすくなります。</p>
+<p>行の下に <code>===</code> または <code>---</code> を置くSetext形式も使えます。</p>
+<pre><code class="language-markdown">大見出し
+===
+
+小見出し
+---
+</code></pre>
+<p>見出しの末尾に <code>##</code> を付けて閉じる書き方もできます（例: <code>## 見出し ##</code>）。</p>
+<h2>水平線</h2>
+<p>ハイフン、アスタリスク、アンダースコアを3個以上並べ、前後を空行で分けます。</p>
+<pre><code class="language-markdown">---
+
+***
+
+___
+</code></pre>
+<h2>文字の強調</h2>
+<pre><code class="language-markdown">**太字** または __太字__
+*斜体* または _斜体_
+~~取り消し線~~
+</code></pre>
+<p>太字・斜体・取り消し線はCommonMark/GFMの一般的な書き方です。開始・終了記号の内側に空白を入れず、対象文字を直接囲みます（<code>**太字**</code>）。</p>
+<h2>インラインコードとコードブロック</h2>
+<h3>文中の短いコード</h3>
+<p>バッククォート1個で囲みます。</p>
+<pre><code class="language-markdown">設定ファイルは `config.toml` を編集します。
+</code></pre>
+<p>コード中にバッククォートがあるときは、囲む側を複数個にします。</p>
+<pre><code class="language-markdown">`` `ここにバッククォート` ``
+</code></pre>
+<h3>複数行のコード</h3>
+<p>バッククォート3個、またはチルダ3個で囲みます。開始行に言語名を書くと、HTMLにも言語情報が付きます。</p>
+<pre><code class="language-markdown">```python
+import math
+
+print(math.sqrt(2))
+```
+</code></pre>
+<p>このサイトではPythonコードに色分けとコピー操作が付きます。ほかの言語もコピーでき、コードの書体で表示されます。</p>
+<p>言語名の例：<code>python</code>、<code>powershell</code>、<code>javascript</code>、<code>html</code>、<code>css</code>、<code>bash</code>、<code>json</code>、<code>sql</code>、<code>text</code>。</p>
+<p>コードフェンスの中ではMarkdown記号は解釈されません。<code>#</code>、<code>*</code>、<code>&lt;</code> などもそのまま表示できます。</p>
+<h3>インデント式コードブロック</h3>
+<p>一般的なMarkdownでは、行頭を半角スペース4個（またはタブ）字下げしてコードブロックにする書き方もあります。</p>
+<pre><code class="language-text">    print(&quot;hello&quot;)
+</code></pre>
+<p>4スペース字下げもCommonMarkのコードブロックとして認識されます。ただし、言語名を指定してコピーやPython色分けを付けたい場合はフェンス式を使ってください。</p>
+<h2>箇条書き</h2>
+<p>行頭に <code>-</code>、<code>+</code>、<code>*</code> のいずれかと半角スペースを置きます。</p>
+<pre><code class="language-markdown">- 1項目
+- 2項目
+</code></pre>
+<p>番号付きリストは数字と <code>.</code> または <code>)</code> を使います。</p>
+<pre><code class="language-markdown">1. 最初の手順
+2. 次の手順
+3) 別の番号表記
+</code></pre>
+<p>入れ子のリストや、リスト項目の中の段落・コードブロックもCommonMarkの一般的な書き方で記述できます。</p>
+<h3>チェックリスト（GFM拡張）</h3>
+<pre><code class="language-markdown">- [x] 完了した作業
+- [ ] これから行う作業
+</code></pre>
+<p>チェックボックスは表示専用です。HTML上でチェックを変更してもMarkdown原稿には保存されません。</p>
+<p>変換後の表示例：</p>
+<ul>
+<li><input type="checkbox" disabled checked> 完了した作業</li>
+<li><input type="checkbox" disabled> これから行う作業</li>
+</ul>
+<h2>引用</h2>
+<p>行頭に <code>&gt;</code> を付けます。複数行に付ければ複数行の引用になります。</p>
+<pre><code class="language-markdown">&gt; 引用した文章です。
+&gt; 2行目も同じ引用にできます。
+</code></pre>
+<p>引用の中に見出し、段落、リスト、コードブロックなどを入れ子にできます。</p>
+<h2>リンク</h2>
+<h3>通常のリンク</h3>
+<pre><code class="language-markdown">[表示する文字](https://example.com)
+[タイトル付きリンク](https://example.com &quot;リンクの説明&quot;)
+https://example.com
+www.example.com/path
+dev@example.com
+</code></pre>
+<p>Markdown原稿と同じノートフォルダにあるファイルへは、相対パスでリンクできます。</p>
+<pre><code class="language-markdown">[図を開く](bearing-diagram.svg)
+</code></pre>
+<h3>自動リンク・参照リンク</h3>
+<p>GFMでは、<code>https://example.com</code> のURLに加えて、<code>www.example.com</code> 形式のURLやメールアドレスも自動リンクになります。<code>&lt;https://example.com&gt;</code> の山括弧付きURLと、文書末尾に定義する参照リンクも使えます。</p>
+<pre><code class="language-markdown">このページを参照してください: &lt;https://example.com&gt;
+[仕様書][spec]
+
+[spec]: https://example.com/spec &quot;仕様書&quot;
+</code></pre>
+<p>上の形式に対応しています。ノート内で何度も使うURLは参照リンク、1回だけのリンクは通常リンクにすると読みやすくなります。自動リンクのURLに続けて句読点を置いても、通常は句読点をリンク先に含めません。</p>
+<h2>画像・GIF</h2>
+<pre><code class="language-markdown">![歯車のかみ合い図](gear-mesh.png)
+![動作アニメーション](motion.gif &quot;回転の様子&quot;)
+</code></pre>
+<p>画像やGIFはMarkdown原稿と同じノートフォルダに保存し、ファイル名を指定します。別フォルダに入れる場合は相対パスを書きます（例: <code>![図](images/gear.png)</code>）。表示幅は共通CSSで記事幅に合わせます。</p>
+<h2>表（GFM拡張）</h2>
+<p>パイプ <code>|</code> で列を分け、2行目にハイフンを置きます。行ごとに先頭・末尾のパイプを省略できます。コロンで揃え位置を指定できます。</p>
+<pre><code class="language-markdown">| 項目 | 値 | 単位 |
+|:--|:--:|--:|
+| 回転数 | 1500 | rpm |
+| トルク | 12.5 | N·m |
+</code></pre>
+<p><code>:</code> 左は左揃え、両側は中央揃え、右は右揃えです。データ行のセル数が列数より少ない場合は空欄が補われ、多い場合は余分なセルが無視されます。セル内にパイプを書く場合は <code>\|</code> とエスケープします。表のセルにはインライン記法を置けますが、複数段落やリストなどのブロック要素は置けません。空行または引用・見出しなどのブロック要素で表が終わります。</p>
+<h2>数式（このサイトの拡張）</h2>
+<p>数式はTeX風の記法を使います。ドル記号は半角 <code>$</code> です。</p>
+<h3>文中数式</h3>
+<p>本文の中に <code>$...$</code> で囲んで入れます。</p>
+<pre><code class="language-markdown">円の面積は $A = \pi r^2$ です。
+比は $\frac{x+1}{y-2}$ と表せます。
+</code></pre>
+<h3>独立した数式</h3>
+<p>前後を空行で分け、<code>$$</code> で囲みます。</p>
+<pre><code class="language-markdown">$$
+\frac{x+1}{y-2}
+$$
+</code></pre>
+<h3>複数行の式を揃える</h3>
+<p><code>aligned</code> の行に <code>&amp;</code> を揃え位置として置き、行末を <code>\\</code> にします。</p>
+<pre><code class="language-markdown">$$
+\begin{aligned}
+d &amp;= \alpha\cos\theta + \beta\sin\theta \\
+q &amp;= -\alpha\sin\theta + \beta\cos\theta
+\end{aligned}
+$$
+</code></pre>
+<h3>行列</h3>
+<p><code>bmatrix</code> は角括弧付き行列です。列を <code>&amp;</code>、行を <code>\\</code> で分けます。</p>
+<pre><code class="language-markdown">$$
+\begin{bmatrix}
+a &amp; b \\
+c &amp; d
+\end{bmatrix}
+$$
+</code></pre>
+<h3>対応する数式コマンド</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+  <th align="left">種類</th>
+  <th align="left">書き方の例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td align="left">ギリシャ文字</td>
+  <td align="left"><code>\alpha</code>、<code>\beta</code>、<code>\theta</code>、<code>\pi</code>、<code>\omega</code></td>
+</tr>
+<tr>
+  <td align="left">分数</td>
+  <td align="left"><code>\frac{分子}{分母}</code></td>
+</tr>
+<tr>
+  <td align="left">平方根</td>
+  <td align="left"><code>\sqrt{中身}</code></td>
+</tr>
+<tr>
+  <td align="left">上付き・下付き</td>
+  <td align="left"><code>x^2</code>、<code>x_i</code>、<code>x_{ref}</code></td>
+</tr>
+<tr>
+  <td align="left">関数</td>
+  <td align="left"><code>\sin</code>、<code>\cos</code>、<code>\tan</code>、<code>\log</code>、<code>\exp</code></td>
+</tr>
+<tr>
+  <td align="left">記号</td>
+  <td align="left"><code>\times</code>、<code>\cdot</code>、<code>\pm</code>、<code>\neq</code>、<code>\le</code>、<code>\ge</code>、<code>\approx</code>、<code>\infty</code></td>
+</tr>
+<tr>
+  <td align="left">行列</td>
+  <td align="left"><code>matrix</code>、<code>bmatrix</code>、<code>pmatrix</code>、<code>vmatrix</code></td>
+</tr>
+<tr>
+  <td align="left">複数行整列</td>
+  <td align="left"><code>aligned</code></td>
+</tr>
+<tr>
+  <td align="left">通常書体・文字</td>
+  <td align="left"><code>\mathrm{A}</code>、<code>\text{where}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>これはTeX/LaTeX全体ではなく、技術ノートで使う基本的な数式コマンドの対応です。たとえば <code>\begin{cases}</code>、積分、総和の上下限、複雑な演算子などは未対応です。未対応の式は、対応コマンドに分けて書くか、画像として保存してください。</p>
+<h3>数式記号をそのまま書きたいとき</h3>
+<p>文章で <code>$</code> を使うと数式の開始と解釈される場合があります。数式ではない記号列やMarkdown記号は、インラインコード（バッククォート）で囲むとそのまま表示できます。</p>
+<h2>よく使う記法早見表</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+  <th align="left">したいこと</th>
+  <th align="left">Markdownの書き方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td align="left">見出し</td>
+  <td align="left"><code>## 見出し</code></td>
+</tr>
+<tr>
+  <td align="left">段落</td>
+  <td align="left">段落間に空行</td>
+</tr>
+<tr>
+  <td align="left">強制改行</td>
+  <td align="left">行末に <code>\</code> を置いて改行</td>
+</tr>
+<tr>
+  <td align="left">太字</td>
+  <td align="left"><code>**太字**</code></td>
+</tr>
+<tr>
+  <td align="left">斜体</td>
+  <td align="left"><code>*斜体*</code></td>
+</tr>
+<tr>
+  <td align="left">取り消し線</td>
+  <td align="left"><code>~~削除~~</code></td>
+</tr>
+<tr>
+  <td align="left">インラインコード</td>
+  <td align="left"><code>`code`</code></td>
+</tr>
+<tr>
+  <td align="left">コードブロック</td>
+  <td align="left"><code>```python ... ```</code></td>
+</tr>
+<tr>
+  <td align="left">箇条書き</td>
+  <td align="left"><code>- 項目</code></td>
+</tr>
+<tr>
+  <td align="left">番号付きリスト</td>
+  <td align="left"><code>1. 項目</code></td>
+</tr>
+<tr>
+  <td align="left">チェック</td>
+  <td align="left"><code>- [ ] 項目</code></td>
+</tr>
+<tr>
+  <td align="left">引用</td>
+  <td align="left"><code>&gt; 引用</code></td>
+</tr>
+<tr>
+  <td align="left">リンク</td>
+  <td align="left"><code>[文字](URL)</code></td>
+</tr>
+<tr>
+  <td align="left">画像</td>
+  <td align="left"><code>![説明](画像パス)</code></td>
+</tr>
+<tr>
+  <td align="left">表</td>
+  <td align="left">パイプ区切りとハイフンの区切り行（GFM）</td>
+</tr>
+<tr>
+  <td align="left">文中数式</td>
+  <td align="left"><code>$x^2$</code></td>
+</tr>
+<tr>
+  <td align="left">独立数式</td>
+  <td align="left"><code>$$ ... $$</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2>GFMから外れる記法・このサイトの方針</h2>
+<p>CommonMarkとGFMを土台にします。次の機能は別のMarkdown拡張やツール固有の機能なので、標準の書き方としては使いません。</p>
+<ul>
+<li>生のHTML: CommonMarkのHTML記法をHTMLとして出力します。GFMのタグフィルター対象（<code>script</code>、<code>style</code>、<code>iframe</code> など）は無効化されます。通常のノートではMarkdown記法を使うと簡単です。</li>
+<li>脚注、定義リスト、上付き文字など: GFMの基本セットに含まれない拡張です。</li>
+<li>数式: <code>$...$</code> と <code>$$...$$</code> はこの技術ノートの追加機能で、一般のCommonMark/GFMすべてで動く記法ではありません。</li>
+</ul>
+<p>通常の見出し、段落、改行、リスト、引用、コード、リンク、画像、表、取り消し線などはCommonMark/GFMの一般的な書き方を使います。</p>
+<h2>変換とトラブル対応</h2>
+<ol>
+<li><code>notes/ノート名/ノート名.md</code> を編集します。</li>
+<li>技術ノートのフォルダで <code>py tools\markdown_to_html.py</code> を実行します。</li>
+<li>同じフォルダにHTMLが生成され、トップページ一覧が更新されます。</li>
+</ol>
+<p>Markdownパーサー（Mistune 3.3.4）は <code>tools/vendor/</code> に同梱しているため、追加インストールは不要です。<code>requirements.txt</code> は同梱バージョンの記録です。</p>
+<p>文法対応をまとめて確認するときは、プロジェクトのフォルダで <code>python tools\check_markdown.py</code> を実行します。CommonMark公式例652件、GFM公式拡張例24件、数式の表示を照合します。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+  <th align="left">症状</th>
+  <th align="left">確認すること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td align="left">一覧に出ない</td>
+  <td align="left">Front matterの <code>title</code>、<code>category</code>、<code>date</code> があるか。変換コマンドを実行したか</td>
+</tr>
+<tr>
+  <td align="left">画像が出ない</td>
+  <td align="left">画像が同じノートフォルダにあるか。ファイル名と大文字・小文字が一致するか</td>
+</tr>
+<tr>
+  <td align="left">改行されない</td>
+  <td align="left">強制改行の <code>\</code> が行末にあるか。段落を分けるなら空行を入れたか</td>
+</tr>
+<tr>
+  <td align="left">数式が崩れる</td>
+  <td align="left"><code>$</code> の閉じ忘れ、波括弧 <code>{}</code> の対応、対応済みコマンドかを確認</td>
+</tr>
+<tr>
+  <td align="left">コードに色が付かない</td>
+  <td align="left">フェンス開始を <code>```python</code> にしたか。色分け対象はPythonのみ</td>
+</tr>
+</tbody>
+</table></div>
+<h2>仕様の参考</h2>
+<ul>
+<li><a href="https://spec.commonmark.org/0.31.2/">CommonMark仕様 0.31.2</a> — 基本的なMarkdownのブロック・インライン記法と改行</li>
+<li><a href="https://github.github.io/gfm/">GitHub Flavored Markdown仕様</a> — CommonMarkを土台にした、表・タスクリスト・取り消し線・自動リンクなどの拡張</li>
+</ul>
+
+    </article>
+    <a class="back-link" href="../../index.html">← ノート一覧に戻る</a>
+  </main>
+  <footer class="site-footer"><p>技術ノート</p></footer>
+</body>
+</html>

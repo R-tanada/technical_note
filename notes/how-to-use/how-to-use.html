@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Markdownでノートを作成し、HTMLに変換して一覧に追加する手順。">
+  <title>技術ノートの使い方 | 技術ノート</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <script src="../../assets/js/article.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="header-inner"><a class="brand" href="../../index.html"><span class="brand-mark">技</span><span>技術ノート</span></a></div></header>
+  <main class="article-shell">
+    <nav class="breadcrumb" aria-label="パンくず"><a href="../../index.html">ノート一覧</a>　/　このノートについて</nav>
+    <header class="article-header"><span class="category-label">このノートについて</span><h1>技術ノートの使い方</h1><div class="article-meta"><time datetime="2026-12-15">2026.12.15</time><span>#使い方　#Markdown　#HTML</span></div></header>
+    <article class="article-content">
+<p>ノート本文はCommonMarkを土台にGFMの一般的な拡張を加えたMarkdownで書き、変換スクリプトでHTMLページを作ります。変換後のHTMLは共通CSSを読み込むため、デザインを記事ごとに設定する必要はありません。</p>
+<p>記法を調べたいときは <a href="../markdown-guide/markdown-guide.html">Markdown文法リファレンス</a> を見てください。</p>
+<h2>ノートを追加する</h2>
+<ol>
+<li><code>notes/</code> の中にノート名のフォルダを作ります（例: <code>notes/bearing/</code>）。</li>
+<li><code>templates/note-template.md</code> をそのフォルダにコピーし、フォルダ名と同じMarkdown名にします（例: <code>notes/bearing/bearing.md</code>）。</li>
+<li>先頭のタイトル、カテゴリ、日付、説明、タグを編集し、本文をMarkdownで書きます。画像やGIFもそのノートのフォルダに置きます。</li>
+<li>PowerShellでこの技術ノートのフォルダから変換コマンドを実行します。変換器とMarkdownパーサーはこのフォルダ内に含まれています。</li>
+</ol>
+<pre><code class="language-powershell">py tools\markdown_to_html.py
+</code></pre>
+<p><code>notes/</code> 内の各ノートフォルダにあるMarkdownから、同じフォルダへHTML記事を生成し、トップページの一覧データも更新します。生成されたHTMLは直接編集せず、Markdown原稿を編集して再変換してください。</p>
+<h2>書ける内容</h2>
+<ul>
+<li><code># 見出し</code>、段落、箇条書き、番号付きリスト、引用、表</li>
+<li><code>**太字**</code>、<code>*斜体*</code>、<code>`コード`</code>、リンク、画像</li>
+<li>バッククォート3つで囲むコードブロック（<code>python</code> を付けるとPython色分けとコピー操作が付きます）</li>
+<li>文中の数式は <code>$...$</code>、独立した数式は <code>$$...$$</code></li>
+</ul>
+<p>Markdownの一般的な記法に加え、数式は <code>\frac{x+1}{y-2}</code>、<code>\alpha</code>、<code>\theta</code>、<code>\sqrt{x}</code>、<code>x^2</code>、<code>x_i</code>、<code>bmatrix</code> など基本的なTeX記法に対応します。</p>
+<p>画像はMarkdown原稿と同じノートフォルダに置き、<code>![説明](画像ファイル名.png)</code> のように指定します。</p>
+<p>新しいノートの土台には <a href="../../templates/note-template.md">Markdownひな形</a> を使えます。変換には同梱のMistune 3.3.4を使うため、追加インストールなしでローカル実行できます。</p>
+<h2>検索と絞り込み</h2>
+<p>トップページの検索はタイトル、説明、カテゴリ、タグが対象です。カテゴリボタンで絞り込めます。</p>
+
+    </article>
+    <a class="back-link" href="../../index.html">← ノート一覧に戻る</a>
+  </main>
+  <footer class="site-footer"><p>技術ノート</p></footer>
+</body>
+</html>

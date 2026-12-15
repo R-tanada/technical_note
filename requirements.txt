@@ -1,0 +1,2 @@
+# Mistune 3.3.4 is bundled under tools/vendor for reproducible local conversion.
+# No pip installation is needed.
