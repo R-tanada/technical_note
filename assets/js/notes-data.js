@@ -1,4 +1,4 @@
-// markdown_to_html.py が生成します。直接編集しないでください。
+// update_catalog.py が生成します。直接編集しないでください。
 window.techNotes = [
   {
     "title": "表表示テスト",
@@ -39,6 +39,19 @@ window.techNotes = [
     "path": "notes/markdown形式ガイド/マークダウン形式ガイド.html"
   },
   {
+    "title": "Markdown文法リファレンス",
+    "category": "マニュアル",
+    "date": "2026-12-15",
+    "description": "Markdown形式の基本文法ガイド",
+    "tags": [
+      "Markdown",
+      "書き方",
+      "文法",
+      "変換"
+    ],
+    "path": "notes/テスト/テスト.html"
+  },
+  {
     "title": "社内リンク集",
     "category": "備忘録",
     "date": "2026-12-15",
@@ -53,7 +66,7 @@ window.techNotes = [
     "title": "技術ノートの使い方",
     "category": "このノートについて",
     "date": "2026-12-15",
-    "description": "Markdownでノートを作成し、HTMLに変換して一覧に追加する手順。",
+    "description": "VS CodeとMarkdown Preview Enhancedでノートを編集し、offline HTMLを出力する手順。",
     "tags": [
       "使い方",
       "Markdown",

@@ -1,4 +1,4 @@
-// notes-data.js は markdown_to_html.py がMarkdown原稿から生成します。
+// notes-data.js は update_catalog.py がMarkdownのメタデータから生成します。
 const notes = window.techNotes ?? [];
 
 const list = document.querySelector("#note-list");

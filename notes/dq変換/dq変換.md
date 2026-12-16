@@ -4,7 +4,13 @@ category: モーター制御
 date: 2026-12-15
 description: 三相交流をdq軸へ変換
 tags: [dq変換, Park変換, PMSM, FOC]
+export_on_save:
+  html: true
+html:
+  offline: true
 ---
+
+# dq変換の基本
 
 三相交流の電流や電圧を扱うとき、**Clarke変換**で三相の値を固定座標のαβ成分にし、続けて**Park変換**で回転座標のdq成分に変換できます。電気角に同期した座標を選ぶと、定常状態の正弦波をほぼ一定値として扱えるため、モーター制御でよく使われます。
 
@@ -126,4 +132,3 @@ $$
 
 - [Microchip: Park Transformation](https://onlinedocs.microchip.com/oxy/GUID-69278EBA-9F00-4CEE-8103-2998236856BD-en-US-2/GUID-E2A5F9A6-4D58-48EC-9935-6E24D8D78485.html)
 - [MathWorks: Clarke and Park Transforms](https://www.mathworks.com/discovery/clarke-and-park-transforms.html)
-

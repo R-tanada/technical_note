@@ -1,10 +1,21 @@
 ---
 title: ノートのタイトル
 category: カテゴリ名
-date: 2026-12-15
-description: ノートの内容を短く説明します。
-tags: [タグ1, タグ2]
+date: YYYY-MM-DD
+# description: ノートの内容を短く説明します。
+# tags: [タグ1, タグ2]
+export_on_save:
+  html: true
+html:
+  offline: true
 ---
+
+@import "../../assets/css/note-shared-demo.css"
+@import "../../assets/js/note-code-copy.js"
+
+[← 技術ノート一覧へ](../../index.html)
+
+# ノートのタイトル
 
 最初に、このノートで扱う内容や前提を書きます。
 

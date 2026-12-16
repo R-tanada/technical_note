@@ -1,0 +1,107 @@
+/* Shared note styles */
+body.preview-container,
+body[for="html-export"],
+.markdown-preview.markdown-preview,
+.crossnote.markdown-preview {
+  background-color: #f7f7f7;
+}
+
+.markdown-preview.markdown-preview,
+.crossnote.markdown-preview {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.markdown-preview.markdown-preview h1,
+.crossnote.markdown-preview h1 {
+  padding-bottom: 12px;
+  border-bottom: 4px solid #245b87;
+}
+
+.markdown-preview.markdown-preview h2,
+.crossnote.markdown-preview h2 {
+  position: relative;
+  padding-left: 12px;
+  padding-bottom: 0;
+  border-left: none;
+  border-bottom: none;
+}
+
+.markdown-preview.markdown-preview h2::before,
+.crossnote.markdown-preview h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 6.5px;
+  height: 1.1em;
+  transform: translateY(-50%);
+  background-color: #245b87;
+}
+
+@media (max-width: 620px) {
+  .markdown-preview.markdown-preview,
+  .crossnote.markdown-preview {
+    padding: 20px 16px 40px;
+  }
+}
+
+/* MPE HTML export layout */
+html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sidebar-toc]) .markdown-preview {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  left: auto;
+  transform: none;
+}
+
+/* Display math */
+.markdown-preview .katex-display,
+.markdown-preview mjx-container[display="true"] {
+  background-color: #eceff1;
+  border-radius: 6px;
+  padding: 16px 12px;
+  margin: 16px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Code blocks */
+.markdown-preview pre[data-role="codeBlock"] {
+  position: relative;
+  padding-top: 38px;
+  border: 1px solid #d8dde0;
+  border-radius: 6px;
+}
+.markdown-preview .note-code-language,
+.markdown-preview .note-copy-button {
+  position: absolute;
+  top: 7px;
+  font: 12px/1.4 sans-serif;
+}
+.markdown-preview .note-code-language {
+  left: 12px;
+  color: #505860;
+}
+.markdown-preview .note-copy-button {
+  right: 10px;
+  color: #245b87;
+  background: #f7f7f7;
+  border: 1px solid #c4ccd2;
+  border-radius: 4px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.markdown-preview .note-copy-button:hover {
+  background: #e1e8ed;
+}
+
+/* Table headers */
+.markdown-preview table thead th {
+  background-color: #eceff1;
+}
