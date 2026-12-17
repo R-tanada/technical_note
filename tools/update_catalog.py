@@ -1,6 +1,4 @@
-#!/usr/bin/env python3
 """Refresh the homepage note catalog without changing note HTML."""
-
 from __future__ import annotations
 
 import json
@@ -49,13 +47,16 @@ def main() -> int:
         except (ValueError, UnicodeError, OSError) as error:
             print(f"Skipped: {source.relative_to(ROOT).as_posix()} ({error})", file=sys.stderr)
             continue
+        html = source.with_suffix(".html")
         catalog.append({
             "title": metadata["title"],
             "category": metadata["category"],
             "date": metadata["date"],
             "description": metadata["description"],
             "tags": metadata["tags"],
-            "path": source.with_suffix(".html").relative_to(ROOT).as_posix(),
+            "path": html.relative_to(ROOT).as_posix(),
+            "source": source.relative_to(ROOT).as_posix(),
+            "draft": not html.is_file(),
         })
     catalog.sort(key=lambda item: str(item["date"]), reverse=True)
     CATALOG_FILE.write_text(

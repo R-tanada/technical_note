@@ -18,7 +18,13 @@
 
   <main class="page-shell">
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">技術ノート</h1>
+      <h1 id="page-title">
+        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2.75h8l5 5V21.25H6z"></path>
+          <path d="M14 2.75v5h5M9 12h7M9 16h7"></path>
+        </svg>
+        <span>技術ノート</span>
+      </h1>
     </section>
 
     <section class="toolbar" aria-label="ノートを探す">
@@ -35,7 +41,10 @@
     <section class="notes-section" aria-labelledby="notes-heading">
       <div class="section-heading">
         <div><h2 id="notes-heading">ノート一覧</h2></div>
-        <p class="result-count" id="result-count" aria-live="polite"></p>
+        <div class="section-actions">
+          <p class="result-count" id="result-count" aria-live="polite"></p>
+          <button id="new-note" type="button">新規ノート</button>
+        </div>
       </div>
       <div class="note-grid" id="note-list"></div>
       <div class="empty-state" id="empty-state" hidden>
@@ -49,5 +58,18 @@
   </main>
 
   <footer class="site-footer"><p>技術ノート</p></footer>
+  <dialog id="note-dialog" aria-labelledby="create-title">
+    <form id="new-note-form">
+      <h2 id="create-title">新規ノート</h2>
+      <label>タイトル <input name="title" required maxlength="80" autofocus></label>
+      <label>カテゴリ <input name="category" required maxlength="80"></label>
+      <div class="dialog-actions">
+        <button id="create-cancel" type="button">閉じる</button>
+        <button id="create-submit" type="submit">作成して VS Code で開く</button>
+      </div>
+      <p id="create-message" role="status"></p>
+    </form>
+  </dialog>
+  <script src="assets/js/note-create.js" defer></script>
 </body>
 </html>

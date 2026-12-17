@@ -1,4 +1,4 @@
-// notes-data.js は update_catalog.py がMarkdownのメタデータから生成します。
+// notes-data.js は update_catalog.py が Markdown のメタデータから生成します。
 const notes = window.techNotes ?? [];
 
 const list = document.querySelector("#note-list");
@@ -21,22 +21,49 @@ for (const category of categories) {
 
 function formatDate(date) {
   const [year, month, day] = date.split("-");
-  return `${year}.${month}.${day}`;
+  return year + "." + month + "." + day;
+}
+
+async function openDraft(note, button) {
+  if (location.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(location.hostname)) {
+    alert("Open Technical Notes.bat からトップを開いてください。");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/open-note", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({source: note.source})
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || "下書きを開けませんでした。");
+  } catch (error) {
+    alert("下書きを開けませんでした。 " + String(error));
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderNotes() {
   const query = searchInput.value.trim().toLocaleLowerCase("ja");
   const visibleNotes = notes
     .filter((note) => activeCategory === "all" || note.category === activeCategory)
-    .filter((note) => `${note.title} ${note.description} ${note.category} ${note.tags.join(" ")}`.toLocaleLowerCase("ja").includes(query))
+    .filter((note) => (note.title + " " + note.description + " " + note.category + " " + note.tags.join(" ")).toLocaleLowerCase("ja").includes(query))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   list.replaceChildren();
   for (const note of visibleNotes) {
-    const card = document.createElement("a");
+    const card = document.createElement(note.draft ? "button" : "a");
     card.className = "note-card";
-    card.href = note.path;
-    card.setAttribute("aria-label", `${note.title}を開く`);
+    if (note.draft) {
+      card.type = "button";
+      card.setAttribute("aria-label", note.title + "の下書きを編集する");
+      card.addEventListener("click", () => openDraft(note, card));
+    } else {
+      card.href = note.path;
+      card.setAttribute("aria-label", note.title + "を開く");
+    }
 
     const top = document.createElement("div");
     top.className = "card-topline";
@@ -59,17 +86,16 @@ function renderNotes() {
     footer.className = "card-footer";
     const tags = document.createElement("span");
     tags.className = "tag-list";
-    tags.textContent = note.tags.map((tag) => `#${tag}`).join("  ");
-    const arrow = document.createElement("span");
-    arrow.className = "card-arrow";
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "→";
-    footer.append(tags, arrow);
+    tags.textContent = note.tags.map((tag) => "#" + tag).join("  ");
+    const action = document.createElement("span");
+    action.className = note.draft ? "draft-label" : "card-arrow";
+    action.textContent = note.draft ? "下書き・編集する" : "→";
+    if (!note.draft) action.setAttribute("aria-hidden", "true");
+    footer.append(tags, action);
     card.append(top, title, description, footer);
     list.append(card);
   }
-
-  resultCount.textContent = `${visibleNotes.length} 件`;
+  resultCount.textContent = visibleNotes.length + " 件";
   emptyState.hidden = visibleNotes.length !== 0;
 }
 
@@ -97,5 +123,4 @@ document.addEventListener("keydown", (event) => {
     renderNotes();
   }
 });
-
 renderNotes();

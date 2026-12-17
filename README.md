@@ -2,6 +2,35 @@
 
 MarkdownをVS Codeで編集し、Markdown Preview Enhanced（MPE）でプレビューとHTML出力を行う技術ノートです。トップページは検索・カテゴリ絞り込みに対応しています。
 
+## Windows でトップを起動する
+
+1. Python と VS Code が利用できることを確認します。Python は `python --version` または `py -3 --version` で確認できます。
+2. エクスプローラでプロジェクト直下の `Open Technical Notes.bat` をダブルクリックします。
+3. ローカルサーバーが起動し、既定のブラウザで `http://127.0.0.1:8765/` を開きます。起動済みなら同じサーバーを再利用します。
+4. 「新規ノート」から作成すると、VS Code でプロジェクトと Markdown を開きます。MPE の保存時出力と目次更新には、VS Code の監視タスクが必要です。
+
+サーバーを停止するには、起動したターミナルで `Ctrl + C` を押すか、そのウィンドウを閉じます。お気に入りには上記の URL を登録できます。停止中はバッチを再実行してください。
+
+手動起動も可能です。
+
+```powershell
+python tools/note_server.py --open
+```
+
+### タスクバーから起動する
+
+1. `Open Technical Notes.bat` を右クリックし、「その他のオプションを表示」→「送る」→「デスクトップ（ショートカットを作成）」などからショートカットを作ります。
+2. ショートカットの「プロパティ」を開きます。「リンク先」を次の形式に変更します。プロジェクトの場所は実際のパスに置き換えてください。
+
+   ```text
+   C:\Windows\System32\cmd.exe /c ""C:\実際の場所\technical_note\Open Technical Notes.bat""
+   ```
+
+3. 同じプロパティの「アイコンの変更」→「参照」で、プロジェクト内の `assets/icons/technical-note.ico` を選びます。「OK」→「適用」で保存します。
+4. ショートカットを右クリックし、「その他のオプションを表示」からタスクバーへのピン留めを試します。Windows の設定によっては項目が表示されない場合があります。
+
+アイコンはタイトル左の書類を元にしたものです。ショートカットは ICO ファイルを参照するため、移動した場合はアイコンを再指定してください。元の SVG は `assets/icons/technical-note.svg` です。
+
 ## 別のPCで使い始める
 
 1. リポジトリ全体を取得します。`assets/`、`notes/`、`templates/`、`tools/`、`.crossnote/`、`.vscode/` を含めてください。
@@ -85,7 +114,7 @@ python tools/update_catalog.py
 3. 本文を書きます。画像はノートのフォルダに置き、相対パスで参照します。
 4. コマンドパレットから `Markdown Preview Enhanced: Open Preview to the Side` を選びます。
 5. `Ctrl + S` で保存します。ひな形の `export_on_save` と `html.offline` により、同じフォルダにHTMLが出力されます。
-6. トップページは `index.html` をブラウザで開きます。一覧が変わったら再読み込みしてください。
+6. 新規作成には `Open Technical Notes.bat` からトップを開きます。閲覧だけなら `index.html` を直接開くこともできます。一覧が変わったら再読み込みしてください。
 
 ひな形のCSS・JS・一覧へのリンクは、上記のノートフォルダ構成を前提にしています。階層を変えた場合は相対パスを調整してください。
 
@@ -127,5 +156,3 @@ Press Ctrl+C to stop.
 | `tools/` | 一覧更新とHTMLリンク追加の処理 |
 
 MPEのoffline HTMLにはMPE自身のスタイルなどが埋め込まれます。ノートの共通CSSとコピー用JSは外部ファイルを参照するため、別PCへ移す際はフォルダ構成を維持してください。
-
-旧ノートのHTMLが `assets/css/style.css` と `assets/js/article.js` を参照している場合があります。該当する旧ノートが残っている間は、これらのファイルを残してください。

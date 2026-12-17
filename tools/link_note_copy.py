@@ -42,7 +42,7 @@ def markdown_signature():
     for path in sorted((ROOT / "notes").rglob("*.md")):
         try:
             stat = path.stat()
-            entries.append((path.relative_to(ROOT).as_posix(), stat.st_mtime_ns, stat.st_size))
+            entries.append((path.relative_to(ROOT).as_posix(), stat.st_mtime_ns, stat.st_size, path.with_suffix(".html").is_file()))
         except FileNotFoundError:
             continue
     return tuple(entries)
