@@ -54,7 +54,6 @@
       </div>
     </section>
 
-    <p class="add-note-link"><a href="notes/how-to-use/how-to-use.html">ノートの追加方法</a><span> · </span><a href="templates/note-template.md">Markdownひな形</a></p>
   </main>
 
   <footer class="site-footer"><p>技術ノート</p></footer>
@@ -69,6 +68,15 @@
       </div>
       <p id="create-message" role="status"></p>
     </form>
+  </dialog>
+  <dialog id="trash-dialog" aria-labelledby="trash-heading">
+    <h2 id="trash-heading">ノートを削除しますか？</h2>
+    <strong id="trash-title"></strong>
+    <p>ノートのフォルダを画像や添付ファイルごとゴミ箱（.trash）へ移動します。外部のリンク先は残ります。</p>
+    <div class="dialog-actions">
+      <button id="trash-cancel" autofocus>キャンセル</button>
+      <button id="trash-submit">削除</button>
+    </div>
   </dialog>
   <script src="assets/js/note-create.js" defer></script>
 </body>

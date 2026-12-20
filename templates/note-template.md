@@ -13,8 +13,6 @@ html:
 @import "../../assets/css/note-shared-demo.css"
 @import "../../assets/js/note-code-copy.js"
 
-[← 技術ノート一覧へ](../../index.html)
-
 # ノートのタイトル
 
 最初に、このノートで扱う内容や前提を書きます。

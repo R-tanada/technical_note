@@ -199,6 +199,51 @@ h1, h2, h3, p {
   gap: 12px;
 }
 
+.card-topline { justify-content: flex-start; padding-right: 46px; flex-wrap: wrap; }
+.note-row { position: relative; min-width: 0; overflow-wrap: anywhere; }
+.note-options { position: absolute; right: 14px; top: 12px; }
+.note-options[open] { z-index: 2; }
+.note-options summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  letter-spacing: 2px;
+  cursor: pointer;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.note-options summary::-webkit-details-marker { display: none; }
+.note-options div {
+  position: absolute;
+  right: 0;
+  top: 38px;
+  width: 134px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px;
+  box-shadow: 0 4px 16px #0002;
+}
+.note-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  border: none;
+  border-radius: 4px;
+  background: white;
+  cursor: pointer;
+}
+.note-options svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.note-options button:last-child { color: #bd2424; }
+.note-options button:hover, .note-options summary:hover { background: var(--background); }
+#trash-title { display: block; margin: 16px 0 8px; overflow-wrap: anywhere; }
+#trash-dialog p { margin-bottom: 20px; color: var(--muted); }
+#trash-submit { background: #b42323; color: white; }
 .category-label {
   padding: 2px 9px;
   border-radius: 4px;
@@ -235,11 +280,8 @@ h1, h2, h3, p {
   display: none;
 }
 
-.add-note-link {
-  margin: 24px 0 36px;
-}
-
 .site-footer {
+  margin-top: 36px;
   padding: 16px 20px;
   border-top: 1px solid var(--line);
   color: var(--muted);
@@ -266,7 +308,7 @@ a:focus-visible, button:focus-visible {
 }
 
 /* New note dialog */
-#new-note, #create-submit, #create-cancel {
+#new-note, #create-submit, #create-cancel, #trash-dialog button {
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 8px 14px;
@@ -278,14 +320,14 @@ a:focus-visible, button:focus-visible {
   border-color: var(--accent);
   color: white;
 }
-#note-dialog {
+#note-dialog, #trash-dialog {
   width: min(440px, calc(100% - 32px));
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 24px;
   color: var(--ink);
 }
-#note-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+dialog::backdrop { background: rgb(0 0 0 / 35%); }
 #new-note-form, #new-note-form label { display: grid; gap: 10px; }
 #new-note-form input { padding: 8px; font: inherit; min-width: 0; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

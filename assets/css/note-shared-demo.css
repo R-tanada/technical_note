@@ -101,6 +101,43 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
   background: #e1e8ed;
 }
 
+/* Article actions */
+.markdown-preview .note-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 4px solid #245b87;
+}
+.markdown-preview.markdown-preview .note-heading h1 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.markdown-preview .note-edit {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 12px;
+  background: white;
+  color: #245b87;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font: 600 16px/1.5 sans-serif;
+  cursor: pointer;
+}
+.note-edit svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.markdown-preview .note-edit:hover { background: #e1ebf3; }
+@media print {
+  .markdown-preview .note-edit,
+  .markdown-preview .note-back { display: none; }
+}
+
 /* Table headers */
 .markdown-preview table thead th {
   background-color: #eceff1;

@@ -53,6 +53,78 @@ class NoteApiTests(unittest.TestCase):
             self.post()
         self.assertEqual(error.exception.code, 409)
 
+    @patch.object(note_server.os, "startfile", create=True)
+    def test_open_local_file(self, launch):
+        folder = self.root / "マイドライブ"
+        folder.mkdir()
+        image = folder / "参考 画像.png"
+        image.touch()
+        exe = folder / "test.exe"
+        exe.touch()
+
+        def request(path, origin=self.base):
+            return Request(self.base + "/api/open-file",
+                data=json.dumps({"url": path.as_uri()}).encode(),
+                headers={"Content-Type": "application/json", "Origin": origin})
+
+        for req, status in [(request(exe), 400), (request(image, "https://example.com"), 403)]:
+            with self.assertRaises(HTTPError) as error:
+                urlopen(req)
+            self.assertEqual(error.exception.code, status)
+        launch.assert_not_called()
+        for path in (image, self.root):
+            with urlopen(request(path)) as response:
+                self.assertEqual(response.status, 200)
+            launch.assert_called_with(str(path.resolve()))
+
+    @patch.object(note_server.os, "startfile", create=True)
+    def test_drive_links(self, launch):
+        image = self.root / "test.png"
+        image.touch()
+        with patch.object(Path, "resolve", autospec=True, return_value=image) as resolve:
+            for drive in "CDGZ":
+                note_server.open_local_file(f"file:///{drive}:/資料/test.png")
+                resolve.assert_called_with(Path(f"{drive}:/資料/test.png"), strict=True)
+            self.assertEqual(launch.call_count, 4)
+            for url in ("file://server/share/a.png", "file:////server/share/a.png",
+                        "file:///C:relative.png", "file:///D:/a.txt:stream.png",
+                        "file:///C:/../a.png"):
+                with self.assertRaises(ValueError):
+                    note_server.open_local_file(url)
+            self.assertEqual(resolve.call_count, 4)
+
+    def trash_request(self, source):
+        return Request(self.base + "/api/trash-note",
+            data=json.dumps({"source": source.relative_to(self.root).as_posix()}).encode(),
+            headers={"Content-Type": "application/json", "Origin": self.base})
+
+    def test_trash_keeps_attachments_and_updates_catalog(self):
+        notes = self.root / "notes"
+        catalog = self.root / "catalog.js"
+        other = create_note("残す", "参考", root=self.root)
+        with patch.multiple(note_server.update_catalog, ROOT=self.root, NOTES_DIR=notes, CATALOG_FILE=catalog):
+            for i in range(2):
+                source = create_note("資料", "参考", root=self.root)
+                source.with_suffix(".html").touch()
+                (source.parent / "画像.png").touch()
+                with urlopen(self.trash_request(source)) as response:
+                    self.assertTrue(json.load(response)["trashed"])
+                self.assertFalse(source.parent.exists())
+                self.assertTrue(other.exists())
+                self.assertEqual(len(list((self.root / ".trash").glob("*/資料/画像.png"))), i + 1)
+        self.assertEqual(len(list((self.root / ".trash").glob("*/資料/資料.md"))), 2)
+        self.assertNotIn("資料.md", catalog.read_text(encoding="utf-8"))
+        self.assertIn("残す.md", catalog.read_text(encoding="utf-8"))
+
+    def test_trash_rejects_shared_folder_and_non_note(self):
+        source = create_note("共有", "参考", root=self.root)
+        (source.parent / "別記事.md").touch()
+        for path in (source, self.root / "templates/note-template.md"):
+            with self.assertRaises(HTTPError) as error:
+                urlopen(self.trash_request(path))
+            self.assertEqual(error.exception.code, 400)
+            self.assertTrue(path.exists())
+
     def test_open_draft(self):
         from unittest.mock import Mock
         source = create_note("下書き", "制御", root=self.root)

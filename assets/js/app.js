@@ -24,7 +24,7 @@ function formatDate(date) {
   return year + "." + month + "." + day;
 }
 
-async function openDraft(note, button) {
+async function openNote(note, button) {
   if (location.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(location.hostname)) {
     alert("Open Technical Notes.bat からトップを開いてください。");
     return;
@@ -37,12 +37,81 @@ async function openDraft(note, button) {
       body: JSON.stringify({source: note.source})
     });
     const result = await response.json();
-    if (!response.ok) throw Error(result.error || "下書きを開けませんでした。");
+    if (!response.ok) throw Error(result.error || "ノートを開けませんでした。");
   } catch (error) {
-    alert("下書きを開けませんでした。 " + String(error));
+    alert("ノートを開けませんでした。 " + String(error));
   } finally {
     button.disabled = false;
   }
+}
+
+const trashDialog = document.querySelector("#trash-dialog");
+const trashSubmit = document.querySelector("#trash-submit");
+const trashCancel = document.querySelector("#trash-cancel");
+let selectedNote;
+trashCancel.onclick = () => trashDialog.close();
+trashDialog.oncancel = event => { if (trashSubmit.disabled) event.preventDefault(); };
+trashSubmit.onclick = async () => {
+  const note = selectedNote;
+  trashSubmit.disabled = trashCancel.disabled = true;
+  try {
+    const response = await fetch("/api/trash-note", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({source: note.source})
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error);
+    notes.splice(notes.indexOf(note), 1);
+    trashDialog.close();
+    if (!notes.some(item => item.category === note.category)) {
+      for (const button of filters.querySelectorAll("button")) {
+        if (button.dataset.category === note.category && button.dataset.category !== "all") button.remove();
+      }
+      if (activeCategory === note.category) filters.firstElementChild.click();
+    }
+    renderNotes();
+    if (result.warning) alert(result.warning);
+  } catch (error) {
+    alert("削除できませんでした。 " + error.message);
+  } finally {
+    trashSubmit.disabled = trashCancel.disabled = false;
+  }
+};
+
+document.addEventListener("click", event => {
+  const menu = list.querySelector("details[open]");
+  if (menu && !menu.contains(event.target)) menu.open = false;
+});
+
+function noteOptions(note) {
+  const menu = document.createElement("details");
+  menu.className = "note-options";
+  menu.innerHTML = `<summary>•••</summary><div>
+    <button><svg viewBox="0 0 24 24"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>編集</button>
+    <button><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>削除</button>
+  </div>`;
+  const trigger = menu.querySelector("summary");
+  trigger.setAttribute("aria-label", note.title + "の操作");
+  menu.onkeydown = event => {
+    if (event.key === "Escape") {
+      menu.open = false;
+      trigger.focus();
+    }
+  };
+  const [edit, remove] = menu.querySelectorAll("button");
+  edit.onclick = () => {
+    menu.open = false;
+    trigger.focus();
+    openNote(note, edit);
+  };
+  remove.onclick = () => {
+    menu.open = false;
+    trigger.focus();
+    selectedNote = note;
+    document.querySelector("#trash-title").textContent = note.title;
+    trashDialog.showModal();
+  };
+  return menu;
 }
 
 function renderNotes() {
@@ -59,9 +128,9 @@ function renderNotes() {
     if (note.draft) {
       card.type = "button";
       card.setAttribute("aria-label", note.title + "の下書きを編集する");
-      card.addEventListener("click", () => openDraft(note, card));
+      card.addEventListener("click", () => openNote(note, card));
     } else {
-      card.href = note.path;
+      card.href = note.path.split("/").map(encodeURIComponent).join("/");
       card.setAttribute("aria-label", note.title + "を開く");
     }
 
@@ -93,7 +162,10 @@ function renderNotes() {
     if (!note.draft) action.setAttribute("aria-hidden", "true");
     footer.append(tags, action);
     card.append(top, title, description, footer);
-    list.append(card);
+    const row = document.createElement("div");
+    row.className = "note-row";
+    row.append(card, noteOptions(note));
+    list.append(row);
   }
   resultCount.textContent = visibleNotes.length + " 件";
   emptyState.hidden = visibleNotes.length !== 0;
