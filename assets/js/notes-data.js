@@ -1,6 +1,16 @@
 // update_catalog.py が生成します。直接編集しないでください。
 window.techNotes = [
   {
+    "title": "単純歯車対の伝達効率",
+    "category": "ギア",
+    "date": "2026-12-22",
+    "description": "",
+    "tags": [],
+    "path": "notes/単純歯車対の伝達効率/単純歯車対の伝達効率.html",
+    "source": "notes/単純歯車対の伝達効率/単純歯車対の伝達効率.md",
+    "draft": false
+  },
+  {
     "title": "かな変換変更（無変換＋スペース）",
     "category": "環境構築",
     "date": "2026-12-20",
