@@ -69,8 +69,7 @@ async function openEditor() {
         fields.state = detail.state;
         fields.image = detail.dataUrl;
       }
-      const saved = await request('save', fields);
-      if (window.opener) window.opener.postMessage({savedImage:path, newPath:saved.path}, location.origin);
+      await request('save', fields);
       finish('保存しました。');
     } catch (error) {
       main.inert = false;

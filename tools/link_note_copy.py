@@ -1,6 +1,8 @@
 """Watch MPE exports and refresh the homepage catalog in this workspace."""
 import argparse
+import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -10,6 +12,41 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "assets" / "js" / "note-code-copy.js"
 MARKER = "<!-- technical-note-copy -->"
+
+
+def link_table_settings(html: str, source: str) -> str:
+    """MPE strips comments during export. Attach only presentation metadata."""
+    if '<!-- table-config:' not in source:
+        return html
+    lines = source.splitlines()
+    settings = []
+    fence = None
+    for i, line in enumerate(lines):
+        if fence:
+            if line.strip().startswith(fence):
+                fence = None
+            continue
+        match = re.match(r'^ {0,3}(\x60{3,}|~{3,})', line)
+        if match:
+            fence = match[1]
+            continue
+        if (not i or '|' not in lines[i-1] or '|' not in line or
+                not re.fullmatch(r'\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*', line)):
+            continue
+        meta = re.fullmatch(r'<!-- table-config: (\{.*\}) -->', lines[i-2]) if i >= 2 else None
+        settings.append(meta[1] if meta else None)
+    tables = list(re.finditer(r'<table\b[^>]*>\s*<thead\b', html, re.I))
+    if len(tables) != len(settings):
+        return html
+    for table, data in reversed(list(zip(tables, settings))):
+        if data:
+            try:
+                json.loads(data)
+            except ValueError:
+                continue
+            pos = table.start() + len('<table')
+            html = html[:pos] + ' data-note-table="' + quote(data, safe='') + '"' + html[pos:]
+    return html
 
 
 def link_script(path: Path) -> None:
@@ -23,6 +60,9 @@ def link_script(path: Path) -> None:
         return
     if "</body>" not in html.lower():
         raise ValueError("The HTML file has no closing body tag.")
+    source = path.with_suffix(".md")
+    if source.is_file() and source.resolve() == source:
+        html = link_table_settings(html, source.read_text(encoding="utf-8"))
     relative = Path(os.path.relpath(SCRIPT, path.parent)).as_posix()
     src = quote(relative, safe="/.")
     tag = f'{MARKER}\n<script defer src="{src}"></script>\n'

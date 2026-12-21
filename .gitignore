@@ -1,4 +1,5 @@
 __pycache__/
 /.trash/
 .annotations/
+/tools/image-width/image-width.vsix
 *.py[cod]

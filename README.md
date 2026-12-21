@@ -33,18 +33,64 @@ python tools/note_server.py --open
 
 ## 別のPCで使い始める
 
-1. リポジトリ全体を取得します。`assets/`、`notes/`、`templates/`、`tools/`、`.crossnote/`、`.vscode/` を含めてください。
-2. VS Codeと [Markdown Preview Enhanced](https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced) をインストールします。
-3. Python 3.10以降をインストールし、ターミナルで `python --version` が動くことを確認します。追加のPythonパッケージは不要です。
-4. VS Codeで `technical_note` フォルダを開きます。信頼できるプロジェクトであることを確認して、ワークスペースを信頼します。
-5. 自動タスクを許可します。必要ならコマンドパレットの `Tasks: Manage Automatic Tasks` → `Allow Automatic Tasks` を選びます。
-6. MPEのプレビューでコピー機能を使う場合は、以下のユーザー設定を行います。
+**閲覧だけなら**、出力済みの HTML、画像、`assets/` を元のフォルダ構成のまま移してブラウザで開けます。画像編集・リサイズ・表編集の操作は VS Code の MPE プレビュー限定です。ローカルサーバー経由でノートの HTML を開いた場合も同じです。
+
+### 編集に必要なもの（Windows）
+
+| 使いたい機能 | 必要なもの |
+|---|---|
+| Markdown のプレビューと HTML 出力 | デスクトップ版 VS Code、Markdown Preview Enhanced（MPE）、プロジェクトの設定とひな形 |
+| 画像の表示幅変更・表の直接編集 | 上記に加えて、MPE のプレビュースクリプト設定と自作拡張 Technical Note Image Width 1.1.0 以降 |
+| PNG への注釈・ファイル名変更 | MPE のプレビュースクリプト設定、ブラウザ、`Open Technical Notes.bat` で起動したサーバー（ポート 8765） |
+| HTML に表の書式・コピーボタンを反映、一覧を更新 | Python と VS Code の自動監視タスク |
+
+### 移行元で確認すること
+
+- `assets/`、`notes/`、`templates/`、`tools/`、`.crossnote/`、`.vscode/`、起動用のバッチを含むプロジェクト全体を移します。Git を使う場合、未コミットのファイルは別 PC のクローンに含まれません。`git status --short` で新しい画像や `tools/image-width/`、`assets/vendor/` の取りこぼしがないか確認してください。
+- 過去の矢印や文字を再編集したい場合は、画像の隣の **`.annotations/` も別途コピー**します。Git 管理外です。完成 PNG と同じ時点の原本 PNG・JSON をセットで移してください。原本には隠した内容も残るため、閲覧用の配布物には含めません。
+- 表のデータ・書式と画像の表示幅は Markdown 内にあります。表用の別データファイルは不要です。
+
+### 移行先での初回セットアップ
+
+1. デスクトップ版 VS Code 1.85 以降、[Markdown Preview Enhanced](https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced)（動作確認版 0.8.44）、Python 3.10 以降をインストールします。`python --version` と `code --version` を確認します。Python の追加パッケージは不要です。marker.js、Jspreadsheet CE、jSuites は同梱済みで、Node.js や npm のインストールも不要です。
+2. VS Code で `technical_note` フォルダ全体を開きます。内容を確認してワークスペースを信頼し、[MPE のユーザー設定](#mpe-のプレビュー設定)と[自動監視](#自動監視を許可する)を有効にします。ユーザー設定とタスクの許可は PC ごとに確認してください。
+3. 画像の表示幅変更・表編集を使う場合は、プロジェクト直下で以下を実行します。自作拡張の VSIX は Git 管理外なので、同梱のソースから作成します。
+
+   ```powershell
+   python tools/image-width/package.py
+   code --install-extension tools/image-width/image-width.vsix
+   code --list-extensions --show-versions | Select-String 'technical-note.image-width'
+   ```
+
+   `technical-note.image-width@1.1.0` 以降が表示されれば導入済みです。`code` が使えない場合は、VS Code の「拡張機能」→「…」→「VSIX からのインストール」で生成したファイルを選択します。
+4. VS Code でフォルダを開き直し、監視タスクの起動を確認します。PNG 注釈・改名を使うときは `Open Technical Notes.bat` も起動します。画像の表示幅変更と表編集だけならサーバーは不要です。
+
+### プレビューで画像の表示幅を変更する
+
+1. MPE プレビューを開き直し、画像の右下に表示される ↘ を左右にドラッグします。Shift を押すと 10px 刻みになります。ダブルクリックで幅指定を解除できます。
+2. マウスを離すと VS Code に幅を渡します。「Allow 'Technical Note Image Width' extension to open this URI?」と表示されたら、操作直後であることを確認して「Open」を押します。確認を閉じた場合は、プレビュー右下の再試行リンクから再度反映できます。
+3. `![説明](image.png){width=400px}` のように、選んだ画像の幅が変わります。保存済みの本文は自動保存します。未保存の編集がある場合は Ctrl+S でまとめて保存してください。HTML には MPE の保存時エクスポートで反映されます。
+
+対象は信頼済みのワークスペースで開いている `notes/` 内の Markdown と、相対パスで直接挿入した PNG・JPEG・GIF・WebP・SVG です。元の画像ファイルは変わりません。ローカルサーバーは不要です。出力済み HTML にはリサイズ用ハンドルを表示しません。
+
+### プレビューで表を編集する
+
+画像幅と同じ VS Code 拡張「Technical Note Image Width」1.1.0 以降を使用します。旧版から更新するときは上の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行して VS Code を再起動します。
+
+1. `notes/` 内の Markdown に通常のパイプ区切りの表を作ります。MPE プレビューでセルをダブルクリックすると、前後の本文を表示したまま、そのセルから編集できます。
+2. 1 行目は表の見出しです。Enter で入力を確定し、Tab と Shift+Tab でセルを移動します。数式は `$P=VI$` のような原文で扱い、表計算の式は実行しません。セル内の改行は `<br>` に変換されます。
+3. 列記号・行番号の境界をドラッグして幅・高さを調整できます。行や列の追加と削除は右クリック、太字と背景色は範囲選択後に上部のボタンから操作します。
+4. 「✓ 反映」またはプレビュー内の表の外をクリックすると、対象の表を Markdown に書き戻します。VS Code の確認が出たら画像幅と同じく「Open」を押します。未保存の本文がある場合は Ctrl+S で保存してください。「× キャンセル」は変更を破棄します。編集中に元の表が変わった場合は開き直してください。
+
+列幅・行高・書式は表の直前の `<!-- table-config: ... -->` に保存します。出力 HTML は通常の閲覧用テーブルです。MPE がコメントを取り除くため、監視タスク `tools/link_note_copy.py --watch` が HTML 出力時に表示設定を付加します。初回導入前から監視タスクを起動している場合は再起動してください。
+
+セル結合・複数段の見出し・HTML 直書きの表は非対応です。1 回の反映は変更前の表と編集後のデータ等を合わせて 48 KB までです。編集時のみ [Jspreadsheet CE 5.0.4](https://github.com/jspreadsheet/ce) と [jSuites 5.13.5](https://github.com/jsuites/jsuites) を読み込みます。配布ファイルと MIT ライセンスは `assets/vendor/jspreadsheet/` にあります。
 
 ### スクリーンショットへの注釈
 
 1. `Open Technical Notes.bat` でローカルサーバーを起動します。更新前から起動中の場合は再起動してください。MPE からは既定ポート 8765 を使用します。
 2. 下記の MPE 設定を有効にし、テンプレートの `note-code-copy.js` を読み込むノートを開きます。すでにプレビューを開いている場合は一度開き直してください。
-3. `notes/ノート名/` 以下の PNG を `![画面](image.png)` のように貼ります。MPE またはローカルサーバーで表示した HTML で、画像にマウスを重ね「画像編集」を押します。
+3. `notes/ノート名/` 以下の PNG を `![画面](image.png)` のように貼ります。MPE プレビューで画像にマウスを重ね「画像編集」を押します。編集画面はブラウザで開きます。
 4. ブラウザの編集画面で図形や文字を追加し、✓ で保存します。× はキャンセルです。ブラウザが自動で閉じない場合は保存完了の表示を確認してタブを閉じます。MPE ではプレビューに戻ると対象の画像を読み直します。更新されない場合はプレビューを開き直してください。
 
 画像だけを編集すると同じ PNG を元の解像度で置き換えます。Markdown は変更しません。保存リクエストは注釈と Base64 変換後の画像を合わせて 32 MiB までです。
@@ -69,7 +115,7 @@ python tools/note_server.py --open
 
 既存の項目との間にはカンマを入れてください。この設定は VS Code のユーザー全体に適用されます。ローカルスクリプトを許可するため、信頼できる Markdown のみをプレビューしてください。
 
-プロジェクト側の `.vscode/settings.json` には `markdown-preview-enhanced.enableScriptExecution` が設定されています。これはコード実行用の別設定です。不要なら `false` にできます。プレビューを開き直してコピーを確認してください。
+プロジェクト側の `.vscode/settings.json` にある `markdown-preview-enhanced.enableScriptExecution` は別の設定です。ひな形の JS インポートを使う場合は同梱の設定を維持し、MPE のプレビューを開き直してください。
 
 ### 自動監視を許可する
 
@@ -91,7 +137,7 @@ macOS/Linuxなどで `python` が見つからず `python3` を使う場合は、
 この2行はMPEのファイル読み込み構文です。通常のCSSの `@import` でJavaScriptを読み込む構文ではありません。ひな形をそのままコピーすれば追加記入は不要です。
 
 - CSSはプレビューと出力HTMLの共通デザインに使います。
-- JSはプレビューのコードコピーボタンを追加します。HTML出力後は監視処理が別途 `<script>` 参照を追加します。
+- JS は MPE プレビューのコードコピー・画像編集・表編集を有効にします。出力 HTML では監視処理が共有 JS の参照と表の表示設定を追加します。
 - `notes/ノート名/ノート名.md` からルートの `assets/` を参照する相対パスです。階層を変えたら2行と一覧リンクのパスを調整します。
 
 MPEのコードチャンク実行とJSインポートはプロジェクト設定の `markdown-preview-enhanced.enableScriptExecution`、プレビューのユーザースクリプト許可はユーザー設定の `markdown-preview-enhanced.enablePreviewScripts` を確認してください。拡張機能のバージョンによって許可条件が異なる場合があります。信頼できるプロジェクトでのみ有効にしてください。
@@ -104,6 +150,8 @@ MPEのコードチャンク実行とJSインポートはプロジェクト設定
 4. 自動タスクを許可し、監視ターミナルの起動メッセージを確認します。起動しなければ `Tasks: Run Task` から監視タスクを実行します。
 5. ひな形からノートを作り、MPEのプレビューを開きます。Pythonなどのコードブロックにコピーが出るか確認します。
 6. `Ctrl + S` で保存し、同じフォルダのHTMLをブラウザで開きます。コピーが出ない場合は監視ログを確認し、HTML内に `technical-note-copy` があるか検索します。トップ一覧は再読み込みして確認します。
+7. テスト用 PNG の右下をドラッグして Markdown に `{width=...px}` が付くこと、表のセルをダブルクリックして値を変え、表の外をクリックすると Markdown が更新されることを確認します。
+8. PNG の「画像編集」で保存後、再度開いて注釈を選択できることを確認します。ブラウザで出力 HTML を開き、画像にマウスを重ねても編集ボタン・リサイズハンドルが出ず、表も閲覧専用であることを確認します。古いボタンが残っている場合は `Ctrl + F5` で再読み込みします。
 
 ### 手動コマンドとトラブル時の確認
 

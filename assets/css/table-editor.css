@@ -1,0 +1,32 @@
+.markdown-preview table.note-editable :is(th,td):hover {
+  cursor:text; outline:2px solid #4384af; outline-offset:-2px;
+}
+.markdown-preview table.note-editing {display:none !important}
+.note-sheet-outside {
+  position:fixed; inset:0; z-index:1199; background:#1637540a; cursor:default;
+}
+.markdown-preview .note-sheet {
+  position:relative; z-index:1200; display:flex; flex-direction:column;
+  max-width:100%; min-width:0; margin:10px 0;
+  border:1px solid #a6b9ca; border-radius:10px; background:white; color:#19324a;
+  font:14px/1.5 system-ui,sans-serif; box-shadow:0 3px 12px #14283c15;
+  --jss-border-color:#c5d2da;
+}
+.note-sheet header {display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:7px; border-bottom:1px solid #dbe4eb}
+.note-sheet header :is(button,a,label) {
+  display:inline-flex; gap:5px; align-items:center; padding:4px 7px; border-radius:5px;
+  font:inherit; border:1px solid #c8d6df; background:white; color:#15466b; cursor:pointer;
+}
+.note-sheet header input {width:22px;height:20px;padding:0;border:0;cursor:pointer}
+.markdown-preview .note-sheet header .apply {margin-left:auto; color:white; background:#15466b; text-decoration:none}
+.note-sheet header button:hover {background:#edf5fb}
+.note-sheet output {margin:0;padding:5px 10px;font-size:12px;color:#456076}
+.note-sheet .sheet-scroll {overflow:auto;max-height:60vh;background:#f4f7fa;padding:6px}
+.note-sheet .jss_worksheet tbody tr:first-child td {font-weight:600;background-color:#edf4fa}
+.markdown-preview .note-sheet table.jss_worksheet {
+  display:table; width:0; max-width:none; margin:0; border-collapse:separate;
+  border-spacing:0; color:#19324a; background:white; font-size:14px;
+}
+.markdown-preview .note-sheet .jss_worksheet tr {background:white}
+.markdown-preview .note-sheet .jss_worksheet tr td {padding:2px 4px;line-height:1.35}
+.markdown-preview .note-sheet .jss_worksheet td.editor input {color:#19324a;background:white}

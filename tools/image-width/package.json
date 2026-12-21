@@ -1,0 +1,11 @@
+{
+  "name": "image-width",
+  "publisher": "technical-note",
+  "displayName": "Technical Note Image Width",
+  "description": "Markdown Preview Enhanced から技術ノートの表と画像幅を編集します。",
+  "version": "1.1.0",
+  "engines": {"vscode": "^1.85.0"},
+  "main": "./extension.js",
+  "activationEvents": ["onUri"],
+  "capabilities": {"untrustedWorkspaces": {"supported": false}}
+}
