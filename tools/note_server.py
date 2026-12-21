@@ -13,6 +13,7 @@ import os
 import re
 from uuid import uuid4
 import update_catalog
+import annotations_api
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -137,7 +138,8 @@ class NoteHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if not self.valid_host() or self.path not in ("/api/notes", "/api/open-note", "/api/open-file", "/api/trash-note"):
+        annotation = self.path in ("/api/annotation/load", "/api/annotation/save")
+        if not self.valid_host() or not (annotation or self.path in ("/api/notes", "/api/open-note", "/api/open-file", "/api/trash-note")):
             self.reply_json(404, {"error": "Not found"})
             return
         # Browser requests must come from this local page. No CORS is enabled.
@@ -149,9 +151,13 @@ class NoteHandler(SimpleHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 4096:
+            limit = 32 * 1024 * 1024 if self.path == "/api/annotation/save" else 4096
+            if not 0 < size <= limit:
                 raise ValueError("入力サイズが不正です。")
             data = json.loads(self.rfile.read(size))
+            if annotation:
+                self.reply_json(200, annotations_api.handle(ROOT, data, self.path.endswith("/save")))
+                return
             if self.path == "/api/open-file":
                 if not isinstance(data, dict) or not isinstance(data.get("url"), str):
                     raise ValueError("リンクを指定してください。")

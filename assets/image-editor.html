@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>画像に注釈を追加</title>
+<style>
+  body { margin:0; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr);
+    font:14px system-ui,sans-serif; color:#19324a; background:#edf2f6 }
+  header { padding:12px 18px; background:white; border-bottom:1px solid #ced9e2;
+    display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px }
+  label { display:flex; align-items:center; gap:8px; font-weight:600 }
+  input { font:inherit; padding:6px 9px; width:min(38vw,25em); border:1px solid #a6b9ca;
+    border-radius:5px; color:inherit }
+  input:focus { outline:2px solid #2376af }
+  output { color:#385773; margin-left:auto }
+  output.error { color:#a42b26 }
+  main > * { display:block; height:100% }
+</style>
+<header>
+  <label>ファイル名<input type="text" required disabled autocomplete="off" spellcheck="false">.png</label>
+  <output>読み込み中…</output>
+</header>
+<main></main>
+<script type="importmap">
+{"imports":{"@markerjs/markerjs3":"./vendor/markerjs/markerjs3.js"}}
+</script>
+<script type="module" src="./js/image-editor.js"></script>
+</html>
