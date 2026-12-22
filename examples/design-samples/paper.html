@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja" data-theme="c">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モータのトルクと回転速度 ｜ 技術ノート</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132e4b;--accent:#1264ba;--quiet:#506579;--soft:#ebf4ff;--line:#c9d8e7;--paper:white;--spot:#c24d14;--note:#fff6d9;--edge:#e7a61b;--stripe:#f2f7fd;--body:#202f40;--heading:inherit}
+[data-theme=b]{--ink:#103f3c;--accent:#007665;--quiet:#45685f;--soft:#dbf3eb;--line:#bddad2;--spot:#ac4737;--note:#effaf6;--edge:#008270;--stripe:#f4faf8;--body:#1c3432}
+[data-theme=c]{--ink:#302820;--accent:#9b3a1e;--quiet:#70604e;--soft:#f6e7d7;--line:#d6c6b4;--paper:#fffdf7;--spot:#24646e;--note:#fff4e6;--edge:#b94f2a;--stripe:#f9f2e8;--body:#302d29;--heading:Georgia,"Yu Mincho","Hiragino Mincho ProN",serif}
+body{margin:0;background:var(--paper);color:var(--body);font:16px/1.95 "Yu Gothic Medium","Hiragino Sans",Meiryo,system-ui,sans-serif;overflow-wrap:anywhere}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #dbe2ea;padding:12px 15px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1.4 system-ui,sans-serif}
+nav small{font-size:12px;color:#526172;margin-right:15px;letter-spacing:.08em}
+a{color:var(--accent);text-underline-offset:4px}
+nav a{white-space:nowrap;display:flex;align-items:center;gap:7px;padding:9px 15px;text-decoration:none;border-radius:6px;color:#364859;border:1px solid transparent}
+nav i{width:10px;height:10px;border-radius:50%;background:var(--swatch)}
+nav a:hover{background:#f3f6fa}
+nav [aria-current]{background:var(--soft);color:var(--ink);border-color:var(--accent)}
+article{max-width:846px;margin:auto;padding:46px 38px 64px}
+.meta,footer{display:flex;align-items:center;gap:14px;color:var(--quiet);font:600 12px/1.5 system-ui,sans-serif;letter-spacing:.07em}
+.meta b{color:var(--accent);letter-spacing:.14em}
+.meta span{border-left:1px solid var(--line);padding-left:14px}
+.meta time{margin-left:auto;font-weight:500}
+h1,h2,h3,h4,h5,h6{color:var(--ink);line-height:1.48;margin:1.6em 0 .55em;font-family:var(--heading);scroll-margin-top:85px}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:.018em;line-height:1.38;margin:15px 0 20px}
+h2{font-size:24px;display:flex;align-items:center;gap:13px}
+h2 span{font:700 16px/1.4 system-ui,sans-serif;letter-spacing:.03em;color:var(--accent)}
+h3{font-size:20px}
+h4{font-size:18px}
+h5{font-size:16px;color:var(--accent)}
+h6{font-size:14px;color:var(--quiet);letter-spacing:.09em}
+p{margin:.65em 0}
+.lead{font-size:17px;line-height:1.95}
+strong{color:var(--ink);font-weight:700}
+mark{color:inherit;background:linear-gradient(transparent 58%,var(--soft) 58%);font-weight:bold}
+.formula{display:flex;gap:8px;align-items:center;justify-content:center;position:relative;font:23px/1.3 "Cambria Math",Georgia,serif;color:var(--ink);margin:21px 0;padding:17px 28px;background:var(--stripe)}
+.formula small{position:absolute;right:16px;font:14px Georgia,serif;color:var(--quiet)}
+.frac{display:inline-grid;text-align:center;font-size:.85em}
+.frac span:first-child{border-bottom:1px solid;padding:0 .25em}
+var{font-family:Georgia,"Times New Roman",serif}
+blockquote{margin:24px 0 30px;background:var(--note);border-left:4px solid var(--edge);padding:16px 22px;font-size:15px}
+blockquote p{margin:4px 0 0}
+blockquote b{display:flex;align-items:center;gap:8px;letter-spacing:.045em;color:#79480a}
+blockquote svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+figure{margin:21px 0 26px}
+.chart{display:block;width:100%;height:auto;color:var(--quiet);background:var(--paper);border:1px solid var(--line);padding:10px}
+.chart text{fill:currentColor;font:15px system-ui,sans-serif}
+.chart .key{font-weight:700;fill:var(--accent)}
+.chart .grid{stroke:var(--line);stroke-dasharray:3 5;fill:none}
+.chart .curve{stroke:var(--accent);stroke-width:4;stroke-linejoin:round;fill:none}
+caption,figcaption{color:var(--ink);font-size:14px;font-weight:600;text-align:center;letter-spacing:.035em}
+caption{padding-bottom:9px}figcaption{padding-top:8px}
+caption b,figcaption b{color:var(--accent);margin-right:.8em}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums;margin:22px 0}
+td,th{padding:10px 16px;text-align:right;border:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--ink);color:white;font-weight:600;border-color:#3a5675}
+tbody th{font-weight:500}
+tbody tr:nth-child(even){background:var(--stripe)}
+tbody tr:hover{background:var(--soft)}
+td:last-child{font-weight:bold;color:var(--accent)}
+footer{border-top:1px solid var(--line);justify-content:space-between;margin-top:48px;padding-top:18px}
+[data-theme=a] h1{border-bottom:4px solid var(--ink);padding-bottom:14px}
+[data-theme=a] h2{border-bottom:1px solid var(--line);padding-bottom:10px}
+[data-theme=a] h2 span{background:var(--accent);color:white;padding:5px 9px;border-radius:4px}
+[data-theme=a] h3{padding:7px 13px;border-left:5px solid var(--accent);background:var(--soft)}
+[data-theme=a] h4:before{content:"";display:inline-block;width:10px;height:10px;background:var(--accent);margin-right:9px;vertical-align:.08em}
+[data-theme=a] h5{text-decoration:underline;text-underline-offset:5px}
+[data-theme=a] blockquote{border-radius:0 8px 8px 0}
+[data-theme=b] h1{font-weight:750;margin-bottom:16px}
+[data-theme=b] .meta b{background:var(--soft);padding:5px 12px;border-radius:18px}
+[data-theme=b] h2 span{font-size:22px;font-weight:500}
+[data-theme=b] h2:after{content:"";flex:1;border-top:2px solid var(--line)}
+[data-theme=b] h3{color:var(--accent);padding-left:14px;border-left:4px solid}
+[data-theme=b] h4:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid var(--accent);margin-right:10px}
+[data-theme=b] h5{background:var(--soft);padding:3px 12px;border-radius:20px;width:fit-content}
+[data-theme=b] .formula{background:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+[data-theme=b] blockquote{border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:120px 1fr;align-items:center;gap:18px}
+[data-theme=b] blockquote p{border-left:1px solid var(--line);padding-left:18px;margin:0}
+[data-theme=b] blockquote b{color:var(--accent)}
+[data-theme=b] .chart{border-radius:14px;background:var(--stripe)}
+[data-theme=b] th,[data-theme=b] td{border:0;border-bottom:1px solid var(--line)}
+[data-theme=b] thead th{background:var(--soft);color:var(--ink)}
+[data-theme=b] thead th:first-child{border-top-left-radius:9px}
+[data-theme=b] thead th:last-child{border-top-right-radius:9px}
+[data-theme=c] .meta{border-top:3px double var(--ink);border-bottom:1px solid var(--line);padding:10px 0}
+[data-theme=c] h1{text-align:center;margin:29px 0 24px}
+[data-theme=c] h2{border-bottom:2px solid var(--ink);padding-bottom:5px}
+[data-theme=c] h2 span{font:italic 28px Georgia,serif}
+[data-theme=c] h3{display:flex;align-items:center;gap:12px}
+[data-theme=c] h3:after{content:"";flex:1;border-top:1px solid var(--line)}
+[data-theme=c] h4{border-left:3px solid var(--accent);padding-left:12px}
+[data-theme=c] h5:before{content:"§　"}
+[data-theme=c] .formula{background:none}
+[data-theme=c] blockquote{border:0;border-block:1px solid var(--edge);padding:15px 20px}
+[data-theme=c] blockquote b{color:var(--accent);font-family:var(--heading)}
+[data-theme=c] .chart{border:0;padding:0}
+[data-theme=c] td,[data-theme=c] th{border:0;border-bottom:1px solid var(--line)}
+[data-theme=c] thead th{background:transparent;border-block:2px solid var(--ink);color:var(--ink);font-family:var(--heading)}
+[data-theme=c] tbody tr:last-child{border-bottom:2px solid var(--ink)}
+[data-theme=c] caption,[data-theme=c] figcaption{text-align:left}
+@media(max-width:640px){
+nav{gap:3px;padding:9px 4px}nav small{display:none}nav a{font-size:12px;padding:8px 7px;gap:4px}
+article{padding:27px 17px 40px}body,.lead{font-size:15px}h2{font-size:20px}h3{font-size:18px}
+.meta{gap:8px;font-size:10px}.meta span{padding-left:8px}
+.chart{padding:0}.chart text{font-size:20px}
+td,th{padding:8px 5px;font-size:12px}table{line-height:1.6}
+[data-theme=b] blockquote{display:block}[data-theme=b] blockquote p{border:0;padding:6px 0 0}
+blockquote{padding:13px 15px}.formula{font-size:19px}.formula small{right:7px}
+}
+@media print{nav,footer{display:none}article{padding:0}figure,table,blockquote{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<nav aria-label="デザインの比較"><small>デザイン比較</small>
+<a href="blue.html" data-id="a" style="--swatch:#1264ba"><i></i>A　ブルー</a>
+<a href="green.html" data-id="b" style="--swatch:#007665"><i></i>B　グリーン</a>
+<a href="paper.html" data-id="c" style="--swatch:#9b3a1e"><i></i>C　ペーパー</a>
+</nav>
+<article id="top">
+<div class="meta"><b>技術ノート　04</b><span>モータ制御</span><time datetime="2026-12-22">2026.12.22</time></div>
+<h1>モータのトルクと回転速度</h1>
+<p class="lead">モータの回転速度を上げると、取り出せるトルクはどう変わるのか。最高出力が <strong>3.14 kW</strong> のモータを例に、特性曲線の読み方を整理する。</p>
+<h2><span>01</span>出力を求める</h2>
+<p>軸出力 <var>P</var> は、トルク <var>T</var> と角速度 <var>ω</var> の積で決まる。回転速度 <var>n</var> を毎分回転数（rpm）で表すと、次の式になる。</p>
+<div class="formula" aria-label="P イコール T オメガ イコール 60分の2パイ n T"><var>P</var> = <var>Tω</var> = <span class="frac"><span>2π<var>nT</var></span><span>60</span></span><small>(1)</small></div>
+<blockquote><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-5-4-4-4-9a7 7 0 0 1 14 0c0 5-4 4-4 9zM10 20h4m-3 3h2M12 16v-5m-2-2 2 2 2-2"/></svg>ひとくちメモ</b><p>rpm は「1分間の回転数」。1秒あたりの角速度に直すには、<strong>60で割ってから 2π を掛ける</strong>。たとえば 1,500 rpm は約 157 rad/s になる。</p></blockquote>
+<h2 id="curve"><span>02</span>特性曲線を読む</h2>
+<h3>定トルク領域と定出力領域</h3>
+<p>この例では、<mark>基底速度の 1,500 rpm</mark> までは最大トルクが一定になる。そこから先は出力が一定になり、回転速度に反比例して最大トルクが下がる。</p>
+<figure>
+<svg class="chart" viewBox="0 0 700 310" role="img" aria-label="1500 rpmまでは20ニュートンメートル、その後低下し3000 rpmで10ニュートンメートルとなる曲線">
+<rect x="70" y="53" width="280" height="192" fill="var(--soft)"/>
+<text x="210" y="32" text-anchor="middle" class="key">定トルク領域</text><text x="490" y="32" text-anchor="middle" class="key">定出力領域</text>
+<path class="grid" d="M70 85H630 M70 165H630 M210 53V245 M490 53V245 M630 53V245"/>
+<path d="M70 53V245H640" stroke="currentColor" fill="none"/>
+<path d="M350 53V245" stroke="var(--spot)" stroke-width="1.8" stroke-dasharray="5 4"/>
+<path class="curve" d="M70 85H350L355 87.81L360 90.52L365 93.14L370 95.67L375 98.11L380 100.48L385 102.78L390 105.00L395 107.15L400 109.24L405 111.27L410 113.24L415 115.14L420 117.00L425 118.80L430 120.56L435 122.26L440 123.92L445 125.53L450 127.11L455 128.64L460 130.13L465 131.58L470 133.00L475 134.38L480 135.73L485 137.05L490 138.33L495 139.59L500 140.81L505 142.01L510 143.18L515 144.33L520 145.44L525 146.54L530 147.61L535 148.66L540 149.68L545 150.68L550 151.67L555 152.63L560 153.57L565 154.49L570 155.40L575 156.29L580 157.16L585 158.01L590 158.85L595 159.67L600 160.47L605 161.26L610 162.04L615 162.80L620 163.55L625 164.28L630 165.00"/>
+<g text-anchor="end"><text x="58" y="91">20</text><text x="58" y="171">10</text><text x="58" y="250">0</text></g>
+<g text-anchor="middle"><text x="70" y="269">0</text><text x="210" y="269">750</text><text x="350" y="269">1,500</text><text x="490" y="269">2,250</text><text x="630" y="269">3,000</text><text x="350" y="300">回転速度 (rpm)</text></g>
+<text transform="translate(19 148) rotate(-90)" text-anchor="middle">トルク (N·m)</text>
+<g fill="var(--accent)" stroke="var(--paper)" stroke-width="2.5"><circle cx="210" cy="85" r="5"/><circle cx="490" cy="138.33" r="5"/><circle cx="630" cy="165" r="5"/><circle cx="350" cy="85" r="7" fill="var(--spot)"/></g>
+<text x="363" y="76" style="fill:var(--spot);font-weight:bold">基底速度</text>
+</svg>
+<figcaption><b>図 1</b>回転速度と最大トルクの関係（理想化した例）</figcaption>
+</figure>
+<h3 id="data">運転点ごとの比較</h3>
+<table><caption><b>表 1</b>各回転速度での最大トルクと軸出力</caption>
+<thead><tr><th>運転点</th><th>回転速度<br>(rpm)</th><th>トルク<br>(N·m)</th><th>軸出力<br>(kW)</th></tr></thead>
+<tbody><tr><th>低速</th><td>750</td><td>20.0</td><td>1.57</td></tr><tr><th>基底速度</th><td>1,500</td><td>20.0</td><td>3.14</td></tr><tr><th>中速</th><td>2,250</td><td>13.3</td><td>3.14</td></tr><tr><th>高速</th><td>3,000</td><td>10.0</td><td>3.14</td></tr></tbody></table>
+<h4>計算例　3,000 rpm の場合</h4>
+<p>基底速度の2倍で運転すると、最大トルクは半分の 10 N·m になる。式 (1) に代入すると、軸出力は約 3.14 kW で変わらない。</p>
+<h5>数値の丸め方</h5>
+<p>表のトルクは小数第1位、軸出力は小数第2位まで示した。</p>
+<h6>計算条件</h6>
+<p>軸出力は丸める前の値から計算した。機械損失は考慮していない。</p>
+<footer><span>技術ノート　／　モータ制御</span><a href="#top">先頭に戻る ↑</a></footer>
+</article>
+<script>
+const links = document.querySelectorAll('nav a');
+function choose(id){
+  const ref = [...document.querySelectorAll('article > *')].find(el=>el.getBoundingClientRect().bottom>80);
+  const y=ref?.getBoundingClientRect().top;
+  document.documentElement.dataset.theme=id;
+  for(const a of links){
+    if(a.dataset.id===id)a.setAttribute('aria-current','true');
+    else a.removeAttribute('aria-current');
+  }
+  if(ref&&scrollY>0)window.scrollBy(0,ref.getBoundingClientRect().top-y);
+}
+for(const a of links)a.onclick=e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();choose(a.dataset.id);
+};
+choose(document.documentElement.dataset.theme);
+</script>
+</html>

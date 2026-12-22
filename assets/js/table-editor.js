@@ -57,6 +57,18 @@
   function noteTables(root) {
     return [...root.querySelectorAll('table')].filter(eligible);
   }
+  window.noteCaptionTable = async table => {
+    const root = table.closest('.markdown-preview');
+    const rendered = noteTables(root);
+    const index = rendered.indexOf(table);
+    const [,text] = await Promise.all([modelReady,currentText()]);
+    const list = window.noteTableModel.tables(text);
+    if (index < 0 || list.length !== rendered.length || !table.isConnected ||
+        list[index].align.length !== table.rows[0].cells.length) {
+      throw Error('表を確認できません。プレビューを更新してください。');
+    }
+    return {index,count:list.length,original:list[index].raw.replace(/\r\n/g,'\n')};
+  };
   attach();
   new MutationObserver(attach).observe(document.body, {childList:true, subtree:true});
   window.addEventListener('message', ({data}) => {

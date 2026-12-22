@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>見出しの比較 ｜ A ブルー</title>
+<link rel="stylesheet" href="../../assets/css/note-shared-demo.css">
+<style>
+body{margin:0;background:#f7f7f7;color:#132e4b;font:14px/1.5 Meiryo,sans-serif}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #ccd8e4}
+.bar{max-width:770px;padding:13px 16px;margin:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bar strong{margin-right:auto;letter-spacing:.07em}
+button{border:1px solid #cfdae6;border-radius:5px;background:white;color:inherit;font:inherit;font-weight:bold;padding:7px 11px;cursor:pointer}
+button:hover{background:#ebf4ff}
+button[aria-pressed=true]{background:#1264ba;color:white;border-color:#1264ba}
+#note{padding-top:28px}
+#note small{font:600 12px/1.6 system-ui,sans-serif;color:#506579;letter-spacing:.08em}
+#note small b{color:#1264ba;margin-right:18px}
+#note h2::before{font-variant-numeric:tabular-nums}
+#note[data-v="1"] h1{border-color:var(--note-line);border-width:2px;position:relative}
+#note[data-v="1"] h1:after{content:"";position:absolute;bottom:-2px;left:0;width:3em;border-bottom:4px solid var(--note-blue)}
+#note[data-v="1"] h2{padding:0 0 0 59px;border:0}
+#note[data-v="1"] h2:before{font-size:25px;line-height:1.32;top:0;background:none;color:var(--note-blue);padding:0 12px 0 0;border-radius:0;border-right:2px solid var(--note-line)}
+#note[data-v="1"] h3{background:none;padding:0 12px;border-width:4px}
+#note[data-v="1"] h4{color:var(--note-blue)}
+#note[data-v="1"] h4:before,#note[data-v="3"] h4:before{display:none}
+#note[data-v="1"] h5,#note[data-v="3"] h5{color:var(--note-ink);text-decoration:none}
+#note[data-v="2"] h1{border:0;padding:0 0 0 18px;border-left:8px solid var(--note-blue)}
+#note[data-v="2"] h2{background:var(--note-ink);color:white;padding:9px 14px 9px 72px;border:0;border-radius:4px;overflow:hidden}
+#note[data-v="2"] h2:before{top:0;bottom:0;width:55px;padding:0;display:grid;place-items:center;border-radius:0;font-size:19px}
+#note[data-v="2"] h3{border:0;border-bottom:2px solid var(--note-blue);padding:0 0 7px;background:none}
+#note[data-v="2"] h4:before{width:4px;height:1em;vertical-align:-.1em}
+#note[data-v="2"] h5{text-decoration:none}
+#note[data-v="3"] h1{border-bottom:3px double var(--note-ink)}
+#note[data-v="3"] h2{padding:8px 12px 8px 59px;border:1px solid #c2d9f2;border-radius:8px;background:var(--note-soft)}
+#note[data-v="3"] h2:before{top:9px;left:12px;width:34px;height:34px;line-height:34px;text-align:center;padding:0;border-radius:50%}
+#note[data-v="3"] h3{display:flex;align-items:center;gap:14px;color:var(--note-blue);padding:0;background:none;border:none}
+#note[data-v="3"] h3:after{content:"";flex:1;border-top:1px solid #b6cbe0}
+#note[data-v="3"] h4{border-left:3px solid var(--note-blue);padding-left:10px}
+#note[data-v="3"] h5{color:var(--note-blue)}
+@media(max-width:680px){.bar strong{width:100%}.bar{gap:4px;padding:9px}.bar button{flex:auto;font-size:12px;padding:7px 2px}}
+@media print{nav{display:none}}
+</style>
+<nav aria-label="見出しデザイン"><div class="bar">
+<strong>見出し比較　/　ブルー</strong>
+<button aria-pressed="true">A　現行</button>
+<button aria-pressed="false">A1　細線</button>
+<button aria-pressed="false">A2　濃紺帯</button>
+<button aria-pressed="false">A3　丸番号</button>
+</div></nav>
+<main id="note" class="markdown-preview" data-v="0">
+<small><b>TECHNICAL NOTE</b> モータ制御　 /　 基礎</small>
+<h1>モータのトルクと回転速度</h1>
+<p>モータの仕様表にあるトルクと回転速度から、軸が取り出せる機械出力を求めます。</p>
+<h2>出力の求め方</h2>
+<p>回転軸の出力は、トルクと角速度の積で表せます。</p>
+<h3>回転速度を角速度に変換する</h3>
+<p>回転速度が 1,500 rpm のとき、軸は 1 秒間に 25 回転します。</p>
+<h4>計算例</h4>
+<p>1 回転は 2π rad なので、角速度は 25 × 2π ≈ 157 rad/s です。</p>
+<h5>トルクが 2.0 N·m の場合</h5>
+<p>軸出力は 2.0 × 157 ≈ 314 W になります。</p>
+<h6>有効数字の扱い</h6>
+<p>途中の計算では桁数を残し、最後に丸めます。</p>
+<blockquote><p>仕様表の定格トルクには、同じ動作点の回転速度を組み合わせます。</p></blockquote>
+<h2>動作点の比較</h2>
+<h3>トルクを一定にした場合</h3>
+<table><thead><tr><th>回転速度</th><th>トルク</th><th>軸出力</th></tr></thead>
+<tbody><tr><td>750 rpm</td><td>2.0 N·m</td><td>約 157 W</td></tr>
+<tr><td>1,500 rpm</td><td>2.0 N·m</td><td>約 314 W</td></tr></tbody></table>
+</main>
+<script>
+const buttons = document.querySelectorAll('nav button');
+function selectVariant(){
+  const index = ['#A','#A1','#A2','#A3'].indexOf(location.hash);
+  const active = Math.max(0,index);
+  document.querySelector('main').dataset.v = active;
+  buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===active));
+}
+buttons.forEach((button,i)=>button.onclick=()=>location.hash=i?'A'+i:'A');
+window.addEventListener('hashchange',selectVariant);
+selectVariant();
+</script>
+</html>

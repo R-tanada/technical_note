@@ -287,6 +287,7 @@
     }
 
     installImageResize(imagePath, edit);
+    window.noteCaptionImagePath = imagePath;
     const hide = () => { edit.style.display = 'none'; };
     document.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
@@ -365,6 +366,9 @@
   }
 
   function start() {
+    const captions = document.createElement('script');
+    captions.src = new URL('note-captions.js', noteScript || new URL('../../assets/js/note-code-copy.js', document.baseURI));
+    document.head.append(captions);
     const mpe = document.getElementById('crossnote-data');
     if (mpe && (location.protocol === 'vscode-webview:' || location.hostname.endsWith('.vscode-webview.net'))) {
       const config = JSON.parse(mpe.dataset.config || '{}');

@@ -3,9 +3,11 @@ const vscode = require('vscode');
 const {patch} = require('./width');
 
 exports.activate = context => {
+  require('./decoration').register(vscode, context);
   context.subscriptions.push(vscode.window.registerUriHandler({
     async handleUri(uri) {
-      if (!['/resize','/table'].includes(uri.path) || !vscode.workspace.isTrusted) return;
+      if (!['/resize','/table','/caption'].includes(uri.path) || !vscode.workspace.isTrusted) return;
+      const caption = uri.path === '/caption';
       const table = uri.path === '/table';
       try {
         const request = JSON.parse(Buffer.from(uri.query, 'base64url').toString('utf8'));
@@ -17,7 +19,7 @@ exports.activate = context => {
         const source = vscode.workspace.asRelativePath(doc.uri, false).replace(/\\/g, '/');
         if (!/^notes\/.+\.md$/i.test(source)) throw Error('notes 内の Markdown が対象です。');
         const text = doc.getText();
-        const {start, end, value} = table
+        const {start, end, value} = caption ? require('./caption').patch(text, source, request) : table
           ? require('./table-model').patch(text, request)
           : patch(text, source, request);
         if (text.slice(start, end) === value) return;
@@ -30,7 +32,7 @@ exports.activate = context => {
           throw Error('変更を反映しました。Markdown を手動で保存してください。');
         }
       } catch (error) {
-        vscode.window.showWarningMessage((table ? '表編集：' : '画像サイズ変更：') + error.message);
+        vscode.window.showWarningMessage((caption ? 'タイトル：' : table ? '表編集：' : '画像サイズ変更：') + error.message);
       }
     }
   }));

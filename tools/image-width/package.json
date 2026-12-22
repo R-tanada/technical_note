@@ -1,11 +1,66 @@
 {
   "name": "image-width",
   "publisher": "technical-note",
-  "displayName": "Technical Note Image Width",
-  "description": "Markdown Preview Enhanced から技術ノートの表と画像幅を編集します。",
-  "version": "1.1.0",
-  "engines": {"vscode": "^1.85.0"},
+  "displayName": "Technical Note Tools",
+  "description": "技術ノートの文字装飾、画像幅、表、図表タイトルを編集します。",
+  "version": "1.3.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
   "main": "./extension.js",
-  "activationEvents": ["onUri"],
-  "capabilities": {"untrustedWorkspaces": {"supported": false}}
+  "activationEvents": [
+    "onUri",
+    "onLanguage:markdown"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "technicalNote.red",
+        "title": "Technical Note Tools: 赤文字の切り替え",
+        "enablement": "editorLangId == markdown && editorHasSelection && !editorReadonly"
+      },
+      {
+        "command": "technicalNote.yellow",
+        "title": "Technical Note Tools: 黄色マーカーの切り替え",
+        "enablement": "editorLangId == markdown && editorHasSelection && !editorReadonly"
+      },
+      {
+        "command": "technicalNote.underline",
+        "title": "Technical Note Tools: 下線の切り替え",
+        "enablement": "editorLangId == markdown && editorHasSelection && !editorReadonly"
+      },
+      {
+        "command": "technicalNote.clear",
+        "title": "Technical Note Tools: 装飾を解除",
+        "enablement": "editorLangId == markdown && editorHasSelection && !editorReadonly"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "technicalNote.red",
+        "key": "alt+r",
+        "when": "editorTextFocus && editorLangId == markdown && editorHasSelection && !editorReadonly"
+      },
+      {
+        "command": "technicalNote.yellow",
+        "key": "alt+y",
+        "when": "editorTextFocus && editorLangId == markdown && editorHasSelection && !editorReadonly"
+      },
+      {
+        "command": "technicalNote.underline",
+        "key": "alt+u",
+        "when": "editorTextFocus && editorLangId == markdown && editorHasSelection && !editorReadonly"
+      },
+      {
+        "command": "technicalNote.clear",
+        "key": "alt+z",
+        "when": "editorTextFocus && editorLangId == markdown && editorHasSelection && !editorReadonly"
+      }
+    ]
+  }
 }

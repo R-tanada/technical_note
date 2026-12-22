@@ -7,11 +7,10 @@ const image = /(?<!\\)!\[(?:\\.|[^\]\\\n])*\]\([ \t]*(?:<([^>\n]+)>|((?:[^()\s]|
 const opaque = /^(?: {0,3})(\x60{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[\x60~]*[ \t]*\r?$|(?![\s\S]))|<!--[\s\S]*?-->|(\x60+)[^\n]*?\2/gm;
 const widthAttr = /(^|\s)width\s*=\s*(?:"[^"]*"|'[^']*'|[^\s}]+)/i;
 
-function patch(text, source, request) {
-  const {file, index, count, width} = request;
+function locateImage(text, source, request) {
+  const {file, index, count} = request;
   if (typeof file !== 'string' || !/^notes\/.+\.(png|jpe?g|gif|webp|svg)$/i.test(file)
-      || !Number.isInteger(index) || index < 0 || !Number.isInteger(count)
-      || !(width === null || (Number.isInteger(width) && width >= 1 && width <= 16384))) {
+      || !Number.isInteger(index) || index < 0 || !Number.isInteger(count)) {
     throw Error('画像の指定が不正です。');
   }
   const masked = text.replace(opaque, value => ' '.repeat(value.length));
@@ -25,6 +24,15 @@ function patch(text, source, request) {
   }
   const match = matches[index];
   if (!match || matches.length !== count) throw Error('画像の参照が変わりました。プレビューを開き直してください。');
+  return match;
+}
+
+function patch(text, source, request) {
+  const {width} = request;
+  if (!(width === null || (Number.isInteger(width) && width >= 1 && width <= 16384))) {
+    throw Error('画像の指定が不正です。');
+  }
+  const match = locateImage(text, source, request);
   const end = match.index + match[0].length;
   const start = end - (match[3] || '').length;
   const attrs = text.slice(start, end);
@@ -44,4 +52,4 @@ function patch(text, source, request) {
   return {start, end, value:width === null ? attrs : prefix + body.trimEnd() + (body.trim() ? ' ' : '') + value + '}'};
 }
 
-module.exports = {patch};
+module.exports = {patch, locateImage};

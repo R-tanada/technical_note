@@ -33,14 +33,15 @@ python tools/note_server.py --open
 
 ## 別のPCで使い始める
 
-**閲覧だけなら**、出力済みの HTML、画像、`assets/` を元のフォルダ構成のまま移してブラウザで開けます。画像編集・リサイズ・表編集の操作は VS Code の MPE プレビュー限定です。ローカルサーバー経由でノートの HTML を開いた場合も同じです。
+**閲覧だけなら**、出力済みの HTML、画像、`assets/` を元のフォルダ構成のまま移してブラウザで開けます。画像編集・リサイズ・表編集・図表タイトル編集の操作は VS Code の MPE プレビュー限定です。ローカルサーバー経由でノートの HTML を開いた場合も同じです。
 
 ### 編集に必要なもの（Windows）
 
 | 使いたい機能 | 必要なもの |
 |---|---|
 | Markdown のプレビューと HTML 出力 | デスクトップ版 VS Code、Markdown Preview Enhanced（MPE）、プロジェクトの設定とひな形 |
-| 画像の表示幅変更・表の直接編集 | 上記に加えて、MPE のプレビュースクリプト設定と自作拡張 Technical Note Image Width 1.1.0 以降 |
+| 画像の表示幅変更・表の直接編集・図表タイトル編集 | 上記に加えて、MPE のプレビュースクリプト設定と自作拡張 Technical Note Tools 1.3.0 以降 |
+| Markdown の文字装飾 | Technical Note Tools 1.3.0 以降。太字・斜体・取り消し線のキー操作には [Markdown All in One](https://marketplace.visualstudio.com/items?itemName=yzhang.markdown-all-in-one) |
 | PNG への注釈・ファイル名変更 | MPE のプレビュースクリプト設定、ブラウザ、`Open Technical Notes.bat` で起動したサーバー（ポート 8765） |
 | HTML に表の書式・コピーボタンを反映、一覧を更新 | Python と VS Code の自動監視タスク |
 
@@ -54,7 +55,7 @@ python tools/note_server.py --open
 
 1. デスクトップ版 VS Code 1.85 以降、[Markdown Preview Enhanced](https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced)（動作確認版 0.8.44）、Python 3.10 以降をインストールします。`python --version` と `code --version` を確認します。Python の追加パッケージは不要です。marker.js、Jspreadsheet CE、jSuites は同梱済みで、Node.js や npm のインストールも不要です。
 2. VS Code で `technical_note` フォルダ全体を開きます。内容を確認してワークスペースを信頼し、[MPE のユーザー設定](#mpe-のプレビュー設定)と[自動監視](#自動監視を許可する)を有効にします。ユーザー設定とタスクの許可は PC ごとに確認してください。
-3. 画像の表示幅変更・表編集を使う場合は、プロジェクト直下で以下を実行します。自作拡張の VSIX は Git 管理外なので、同梱のソースから作成します。
+3. 画像の表示幅変更・表編集・図表タイトル編集・文字装飾を使う場合は、プロジェクト直下で以下を実行します。自作拡張の VSIX は Git 管理外なので、同梱のソースから作成します。
 
    ```powershell
    python tools/image-width/package.py
@@ -62,20 +63,60 @@ python tools/note_server.py --open
    code --list-extensions --show-versions | Select-String 'technical-note.image-width'
    ```
 
-   `technical-note.image-width@1.1.0` 以降が表示されれば導入済みです。`code` が使えない場合は、VS Code の「拡張機能」→「…」→「VSIX からのインストール」で生成したファイルを選択します。
-4. VS Code でフォルダを開き直し、監視タスクの起動を確認します。PNG 注釈・改名を使うときは `Open Technical Notes.bat` も起動します。画像の表示幅変更と表編集だけならサーバーは不要です。
+   `technical-note.image-width@1.3.0` 以降が表示されれば導入済みです。`code` が使えない場合は、VS Code の「拡張機能」→「…」→「VSIX からのインストール」で生成したファイルを選択します。
+4. VS Code でフォルダを開き直し、監視タスクの起動を確認します。PNG 注釈・改名を使うときは `Open Technical Notes.bat` も起動します。画像の表示幅変更・表編集・図表タイトル編集だけならサーバーは不要です。
+
+### Markdown で文字を装飾する
+
+VS Code で Markdown 本文を選択して使います。旧版からの更新は上記の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行してウィンドウを再読み込みします。旧名 Technical Note Image Width と拡張 ID は同じです。
+
+| キー | 操作 | 記法 |
+|---|---|---|
+| Alt+R | 赤文字 | `<span class="red">文字</span>` |
+| Alt+Y | 黄色マーカー | `<mark>文字</mark>` |
+| Alt+U | 下線 | `<u>文字</u>` |
+| Alt+Z | 上の3種類と太字・斜体・取り消し線を解除 | 本文を残す |
+| Ctrl+B / Ctrl+I / Alt+S | 太字 / 斜体 / 取り消し線（Markdown All in One） | `**文字**` / `*文字*` / `~~文字~~` |
+
+赤文字・黄色マーカー・下線は選択を保ったまま重ねられます。同じキーでもう一度その装飾だけを外せます。Ctrl+Z で直前の操作を戻せます。何も選択していない場合、Alt+Z は通常の折り返し切り替えです。
+
+自作の4キーは1行内の本文または表の1セル内で使います。コード・数式・画像記法・図表タイトル・複数行・タグの片側だけを含む選択は対象外です。エディターではタグを薄く表示します。プレビューと出力 HTML の配色は `assets/css/note-shared-demo.css` にあります。
 
 ### プレビューで画像の表示幅を変更する
 
 1. MPE プレビューを開き直し、画像の右下に表示される ↘ を左右にドラッグします。Shift を押すと 10px 刻みになります。ダブルクリックで幅指定を解除できます。
-2. マウスを離すと VS Code に幅を渡します。「Allow 'Technical Note Image Width' extension to open this URI?」と表示されたら、操作直後であることを確認して「Open」を押します。確認を閉じた場合は、プレビュー右下の再試行リンクから再度反映できます。
+2. マウスを離すと VS Code に幅を渡します。「Allow 'Technical Note Tools' extension to open this URI?」と表示されたら、操作直後であることを確認して「Open」を押します。確認を閉じた場合は、プレビュー右下の再試行リンクから再度反映できます。
 3. `![説明](image.png){width=400px}` のように、選んだ画像の幅が変わります。保存済みの本文は自動保存します。未保存の編集がある場合は Ctrl+S でまとめて保存してください。HTML には MPE の保存時エクスポートで反映されます。
 
 対象は信頼済みのワークスペースで開いている `notes/` 内の Markdown と、相対パスで直接挿入した PNG・JPEG・GIF・WebP・SVG です。元の画像ファイルは変わりません。ローカルサーバーは不要です。出力済み HTML にはリサイズ用ハンドルを表示しません。
 
+### プレビューで図表タイトルを付ける
+
+自作拡張 1.3.0 以降を使用します。更新時は上の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行後に VS Code のウィンドウを再読み込みしてください。
+
+1. 独立した行の画像、またはパイプ区切りの表にマウスを重ね、「＋ タイトル追加」を押します。
+2. 1 行のタイトルを入力し、Enter または「反映」で確定します。Esc でキャンセルできます。VS Code の確認が出たら「Open」を選びます。未保存の編集がある場合は Ctrl+S で保存してください。
+3. 変更はタイトルをダブルクリックします。空欄にして Enter または「削除」で確定するとタイトルだけを消せます。
+
+タイトルは既定で非表示です。代替テキストとは独立しており、自動採番はありません。画像の下、表の上で表示幅に合わせて中央に揃います。出力 HTML は閲覧専用です。
+
+Markdown から指定するときは、次のように空行で区切ります。表に `table-config` コメントがある場合は、その前にタイトルを置きます。
+
+```markdown
+![モータの断面写真](motor.png){width=400px}
+
+図: モータの構造
+
+表: 定格仕様
+
+| 項目 | 値 |
+| --- | --- |
+| 出力 | 100 W |
+```
+
 ### プレビューで表を編集する
 
-画像幅と同じ VS Code 拡張「Technical Note Image Width」1.1.0 以降を使用します。旧版から更新するときは上の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行して VS Code を再起動します。
+画像幅と同じ VS Code 拡張「Technical Note Tools」1.3.0 以降を使用します。旧版から更新するときは上の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行して VS Code を再起動します。
 
 1. `notes/` 内の Markdown に通常のパイプ区切りの表を作ります。MPE プレビューでセルをダブルクリックすると、前後の本文を表示したまま、そのセルから編集できます。
 2. 1 行目は表の見出しです。Enter で入力を確定し、Tab と Shift+Tab でセルを移動します。数式は `$P=VI$` のような原文で扱い、表計算の式は実行しません。セル内の改行は `<br>` に変換されます。

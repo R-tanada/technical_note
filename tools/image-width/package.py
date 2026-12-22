@@ -22,6 +22,6 @@ with ZipFile(folder / "image-width.vsix", "w", ZIP_DEFLATED) as archive:
 <Dependencies/>
 <Assets><Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/></Assets>
 </PackageManifest>""")
-    for filename in ("package.json", "extension.js", "width.js"):
+    for filename in ("package.json", "extension.js", "width.js", "caption.js", "decoration.js"):
         archive.write(folder / filename, "extension/" + filename)
     archive.write(folder.parents[1] / "assets/js/table-model.js", "extension/table-model.js")
