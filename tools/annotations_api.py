@@ -42,7 +42,7 @@ def digest(content):
     return hashlib.sha256(content).hexdigest()
 
 
-def handle(root: Path, data: dict, save: bool):
+def handle(root: Path, data: dict, save: bool, *, buffer_reference=False):
     if not isinstance(data, dict):
         raise ValueError("画像を指定してください。")
     with _lock:
@@ -70,7 +70,7 @@ def handle(root: Path, data: dict, save: bool):
         if new != path and "image" not in data and "state" not in data:
             return rename(root, data, path, new, original, meta, current,
                           source if original.exists() else None,
-                          meta.read_bytes() if meta.exists() else None)
+                          meta.read_bytes() if meta.exists() else None, buffer_reference)
         state = data.get("state")
         image = data.get("image")
         if (not isinstance(state, dict) or not isinstance(state.get("markers"), list)
@@ -81,7 +81,7 @@ def handle(root: Path, data: dict, save: bool):
             raise ValueError("PNG の形式または画像サイズが不正です。")
         info = json.dumps({"state": state, "original": digest(source), "output": digest(output)})
         if new != path:
-            return rename(root, data, path, new, original, meta, output, source, info.encode())
+            return rename(root, data, path, new, original, meta, output, source, info.encode(), buffer_reference)
         folder.mkdir(exist_ok=True)
         if not original.exists():
             replace(original, source)
@@ -94,9 +94,9 @@ def handle(root: Path, data: dict, save: bool):
         return {"version": digest(output)}
 
 
-def rename(root, data, path, new, original, meta, output, source, info):
+def rename(root, data, path, new, original, meta, output, source, info, buffer_reference):
     files = [(path, new, output),
              (original, original.with_name(new.stem + ".original.png"), source),
              (meta, meta.with_name(new.stem + ".json"), info)]
-    image_rename.commit(root, path, new, files, data.get("references"), replace)
+    image_rename.commit(root, path, new, files, data.get("references"), replace, buffer_reference=buffer_reference)
     return {"version": digest(output), "path": new.relative_to(root).as_posix()}

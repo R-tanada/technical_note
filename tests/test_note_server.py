@@ -25,7 +25,6 @@ class NoteApiTests(unittest.TestCase):
         self.patches = [
             patch.object(note_server, "ROOT", root),
             patch.object(note_server, "create_note", side_effect=lambda title, category: create_note(title, category, root=root)),
-            patch.object(note_server, "open_in_vscode"),
         ]
         for item in self.patches:
             item.start()
@@ -37,6 +36,17 @@ class NoteApiTests(unittest.TestCase):
         self.addCleanup(self.thread.join, 3)
         self.addCleanup(self.server.shutdown)
         self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def test_viewer_script_replaces_newer_cached_copy(self):
+        script = self.root / "assets/js/note-code-copy.js"
+        script.parent.mkdir(parents=True)
+        script.write_bytes(b"window.print()")
+        request = Request(self.base + "/assets/js/note-code-copy.js",
+                          headers={"If-Modified-Since": "Thu, 01 Jan 2099 00:00:00 GMT"})
+        with urlopen(request) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            self.assertEqual(response.read(), script.read_bytes())
 
     def post(self, origin=None):
         request = Request(self.base + "/api/notes", data=json.dumps(
@@ -52,6 +62,26 @@ class NoteApiTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             self.post()
         self.assertEqual(error.exception.code, 409)
+
+    def test_read_only_html_and_catalog_refresh(self):
+        folder = self.root / "notes"
+        folder.mkdir()
+        html = folder / "report.html"
+        html.write_text("<title>report</title>", encoding="utf-8")
+        with patch.multiple(note_server.update_catalog, ROOT=self.root, NOTES_DIR=folder,
+                            CATALOG_FILE=self.root / "catalog.js"):
+            note_server.update_catalog.main()
+            with urlopen(self.base + "/__catalog?0") as r:
+                first = json.load(r)
+            with urlopen(self.base + "/__catalog?" + first["version"]) as r:
+                self.assertNotIn("notes", json.load(r))
+            with urlopen(self.base + "/__reader/notes/report.html") as r:
+                self.assertIn('sandbox="allow-scripts"', r.read().decode())
+            with urlopen(self.base + "/notes/report.html") as r:
+                self.assertIn("sandbox", r.headers["Content-Security-Policy"])
+            html.with_suffix(".md").touch()
+            with self.assertRaises(HTTPError):
+                urlopen(self.base + "/__reader/notes/report.html")
 
     @patch.object(note_server.os, "startfile", create=True)
     def test_open_local_file(self, launch):
@@ -133,7 +163,7 @@ class NoteApiTests(unittest.TestCase):
             headers={"Content-Type": "application/json", "Origin": self.base}, method="POST")
         with urlopen(request) as response:
             self.assertEqual(response.status, 200)
-        note_server.open_in_vscode.assert_called_once_with(source.resolve(), workspace=self.root)
+            self.assertIn("/assets/editor/index.html", json.load(response)["editorUrl"])
 
     def test_open_draft_rejects_outside_notes(self):
         request = Request(self.base + "/api/open-note", data=b'{"source":"templates/note-template.md"}',
@@ -141,7 +171,7 @@ class NoteApiTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             urlopen(request)
         self.assertEqual(error.exception.code, 400)
-        note_server.open_in_vscode.assert_not_called()
+
     def test_reject_external_origin(self):
         with self.assertRaises(HTTPError) as error:
             self.post("https://example.com")

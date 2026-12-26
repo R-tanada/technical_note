@@ -7,7 +7,12 @@ import json
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .portable import workspace_root
+else:
+    from portable import workspace_root
+
+ROOT = workspace_root(__file__)
 RESERVED = {"CON", "PRN", "AUX", "NUL"} | {
     f"{prefix}{number}" for prefix in ("COM", "LPT") for number in range(1, 10)
 }
@@ -62,7 +67,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--title", required=True, help="ノートのタイトル")
     parser.add_argument("--category", required=True, help="カテゴリ")
-    parser.add_argument("--open", action="store_true", help="作成後に VS Code で開く")
+
     args = parser.parse_args()
     try:
         path = create_note(args.title, args.category)
@@ -70,13 +75,6 @@ def main() -> int:
         print(f"作成できませんでした: {error}", file=sys.stderr)
         return 1
     print(f"Created: {path}")
-    if args.open:
-        from open_note import open_in_vscode
-        try:
-            open_in_vscode(path)
-        except OSError as error:
-            print(f"ノートは作成済みです。VS Code で開けませんでした: {error}", file=sys.stderr)
-            return 1
     return 0
 
 

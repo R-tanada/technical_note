@@ -2,12 +2,54 @@
 from __future__ import annotations
 
 import json
+from datetime import date
+from html.parser import HTMLParser
+import threading
+from uuid import uuid4
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .portable import workspace_root
+else:
+    from portable import workspace_root
+
+ROOT = workspace_root(__file__)
 NOTES_DIR = ROOT / "notes"
 CATALOG_FILE = ROOT / "assets" / "js" / "notes-data.js"
+LOCK = threading.Lock()
+
+
+class Title(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.active = False
+        self.value = ""
+
+    def handle_starttag(self, tag, attrs):
+        self.active = tag == "title" and not self.value
+
+    def handle_endtag(self, tag):
+        self.active = False
+
+    def handle_data(self, data):
+        if self.active:
+            self.value += data
+
+
+def visible(path):
+    return (not any(part.startswith(".") for part in path.relative_to(NOTES_DIR).parts)
+            and path.is_file() and path.resolve() == path)
+
+
+def html_entry(path):
+    parser = Title()
+    with path.open(encoding="utf-8-sig", errors="replace") as stream:
+        parser.feed(stream.read(65536))
+    return dict(title=parser.value.strip() or path.stem, category="未分類",
+                date=date.fromtimestamp(path.stat().st_mtime).isoformat(),
+                description="", tags=[], path=path.relative_to(ROOT).as_posix(),
+                source=None, draft=False, htmlOnly=True)
 
 
 def read_front_matter(path: Path) -> dict[str, object]:
@@ -38,8 +80,15 @@ def read_front_matter(path: Path) -> dict[str, object]:
 
 
 def main() -> int:
+    with LOCK:
+        return write_catalog()
+
+
+def write_catalog() -> int:
     catalog = []
     for source in sorted(NOTES_DIR.rglob("*.md")):
+        if not visible(source):
+            continue
         try:
             if source.parent == NOTES_DIR:
                 raise ValueError(f"Put each note in its own folder: {source}")
@@ -58,12 +107,25 @@ def main() -> int:
             "source": source.relative_to(ROOT).as_posix(),
             "draft": not html.is_file(),
         })
+    for html in sorted(NOTES_DIR.rglob("*.html")):
+        try:
+            if visible(html) and not html.with_suffix(".md").exists():
+                catalog.append(html_entry(html))
+        except (ValueError, OSError, AssertionError) as error:
+            print(f"Skipped: {html} ({error})", file=sys.stderr)
     catalog.sort(key=lambda item: str(item["date"]), reverse=True)
-    CATALOG_FILE.write_text(
+    content = (
         "// update_catalog.py が生成します。直接編集しないでください。\n"
-        "window.techNotes = " + json.dumps(catalog, ensure_ascii=False, indent=2) + ";\n",
-        encoding="utf-8",
+        "window.techNotes = " + json.dumps(catalog, ensure_ascii=False, indent=2) + ";\n"
     )
+    if CATALOG_FILE.exists() and CATALOG_FILE.read_text(encoding="utf-8", errors="replace") == content:
+        return 0
+    temp = CATALOG_FILE.with_suffix(f".{uuid4().hex}.tmp")
+    try:
+        temp.write_text(content, encoding="utf-8")
+        temp.replace(CATALOG_FILE)
+    finally:
+        temp.unlink(missing_ok=True)
     print(f"Updated: {CATALOG_FILE.relative_to(ROOT).as_posix()} ({len(catalog)} notes)")
     return 0
 

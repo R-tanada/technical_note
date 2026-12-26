@@ -1,6 +1,18 @@
 'use strict';
 
-const path = require('node:path');
+// Note paths use forward slashes in Markdown.
+function resolveImage(source, target) {
+  if (/^[\\/]|:/.test(target)) return;
+  const parts = source.split('/').slice(0,-1);
+  for (const part of target.split(/[\\/]/)) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      if (!parts.length) return;
+      parts.pop();
+    } else parts.push(part);
+  }
+  return parts.join('/');
+}
 
 // Capture the attribute list only. Leave alt text, titles and surrounding lines intact.
 const image = /(?<!\\)!\[(?:\\.|[^\]\\\n])*\]\([ \t]*(?:<([^>\n]+)>|((?:[^()\s]|\([^()\n]*\))+))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?[ \t]*\)([ \t]*\{[^{}\n]*\})?/g;
@@ -19,8 +31,7 @@ function locateImage(text, source, request) {
     const raw = (m[1] || m[2]).split(/[?#]/)[0];
     let target;
     try { target = decodeURIComponent(raw); } catch { continue; }
-    if (path.isAbsolute(target) || target.includes(':')) continue;
-    if (path.posix.join(path.posix.dirname(source), target.replace(/\\/g, '/')) === file) matches.push(m);
+    if (resolveImage(source, target) === file) matches.push(m);
   }
   const match = matches[index];
   if (!match || matches.length !== count) throw Error('画像の参照が変わりました。プレビューを開き直してください。');

@@ -1,8 +1,9 @@
-(function () {
+(function installCaptions(document) {
   'use strict';
+  const embedded = window !== window.parent && typeof window.notePreview?.apply === 'function'
+    ? window.notePreview : null;
   const imagePath = window.noteCaptionImagePath;
-  const editable = !!imagePath && (location.protocol === 'vscode-webview:' ||
-    location.hostname.endsWith('.vscode-webview.net'));
+  const editable = !!imagePath && !!embedded;
   const pairs = new Map();
   const resize = new ResizeObserver(layout);
   function layout() {
@@ -58,14 +59,12 @@
   window.addEventListener('resize',layout);
   if (!editable) return;
 
-  let source = JSON.parse(document.getElementById('crossnote-data').dataset.config).sourceUri;
+  const source = embedded.sourceUri;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'note-caption-action';
   const dialog = document.createElement('dialog');
   dialog.className = 'note-caption-dialog';
-  // Native implicit submission gives Enter the same trusted link click as a
-  // pointer. VS Code ignores synthetic clicks, including link.click().
   dialog.innerHTML = '<form method="dialog"><label>タイトル<input type="text" placeholder="空欄で削除"></label>' +
     '<div><button type="button">キャンセル</button><a role="button"><span>反映</span>' +
     '<button type="submit" hidden tabindex="-1"></button></a></div></form>';
@@ -85,12 +84,6 @@
   let active;
   function hide() { button.hidden = true; }
   hide();
-  window.addEventListener('message',({data}) => {
-    if (data?.command !== 'updateHtml') return;
-    source = data.sourceUri || source;
-    hide();
-    if (dialog.open) dialog.close();
-  });
   document.addEventListener('scroll',hide,true);
   window.addEventListener('resize',hide);
   document.addEventListener('pointerover',event => {
@@ -152,16 +145,16 @@
       if (!target.isConnected || request.source !== source) return;
       input.value = previous;
       function update() {
-        const bytes = new TextEncoder().encode(JSON.stringify({...request,title:input.value}));
-        let data = '';
-        for (const byte of bytes) data += String.fromCharCode(byte);
-        apply.href = 'vscode://technical-note.image-width/caption?' +
-          btoa(data).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
         apply.querySelector('span').textContent = previous && !input.value.trim() ? '削除' : '反映';
       }
       input.oninput = update;
       update();
-      apply.onclick = () => setTimeout(() => dialog.close(),0);
+        apply.tabIndex = 0;
+        apply.onclick = dialog.querySelector('form').onsubmit = event => {
+          event.preventDefault();
+          try { embedded.apply('caption', {...request,title:input.value}); dialog.close(); }
+          catch (error) { embedded.error(error.message); }
+        };
       dialog.showModal();
       input.select();
     } catch (error) {
@@ -169,4 +162,4 @@
       button.hidden = false;
     }
   }
-})();
+})(document);

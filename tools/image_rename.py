@@ -89,10 +89,10 @@ def create(path, content):
             raise
 
 
-def commit(root, old, new, files, references, replace):
+def commit(root, old, new, files, references, replace, *, buffer_reference=False):
     changes = documents(root, old, new)
     current = versions(root, changes)
-    if not current:
+    if not current and not buffer_reference:
         raise ValueError("保存済みの画像参照がありません。Markdown を保存し、画像を開き直してください。")
     if current != references:
         raise ValueError("Markdown が変更されました。保存して画像を開き直してください。")

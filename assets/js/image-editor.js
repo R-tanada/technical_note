@@ -1,5 +1,7 @@
 import { AnnotationEditor } from '../vendor/markerjs/markerjs-ui.js';
 
+let host;
+try { host = window.parent !== window && window.parent.noteImageEditor; } catch {}
 const path = new URLSearchParams(location.search).get('path');
 const status = document.querySelector('output');
 const main = document.querySelector('main');
@@ -23,7 +25,8 @@ function report(error) {
 function finish(message) {
   main.replaceChildren();
   status.textContent = message + ' このタブを閉じてプレビューに戻れます。';
-  window.close();
+  if (host) host.cancel();
+  else window.close();
 }
 
 async function openEditor() {
@@ -33,7 +36,7 @@ async function openEditor() {
   filename.value = stem;
   filename.oninput = () => {
     status.className = '';
-    status.textContent = filename.value === stem ? '' : '参照元の Markdown に未保存の変更がある場合は、保存して画像を開き直してください。';
+    status.textContent = filename.value === stem ? '' : host ? '保存すると画像名と参照先を更新します。' : '参照元の Markdown に未保存の変更がある場合は、保存して画像を開き直してください。';
   };
   const target = new Image();
   target.src = image;
@@ -69,6 +72,7 @@ async function openEditor() {
         fields.state = detail.state;
         fields.image = detail.dataUrl;
       }
+      if (host) return await host.save({path, ...fields});
       await request('save', fields);
       finish('保存しました。');
     } catch (error) {

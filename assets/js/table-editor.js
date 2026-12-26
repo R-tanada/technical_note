@@ -1,29 +1,14 @@
 (function () {
   'use strict';
-  if (window.__noteTables || !(location.protocol === 'vscode-webview:' ||
-      location.hostname.endsWith('.vscode-webview.net'))) return;
+  const embedded = window !== window.parent && typeof window.notePreview?.apply === 'function'
+    ? window.notePreview : null;
+  if (window.__noteTables || !embedded) return;
   window.__noteTables = true;
   const base = document.currentScript.src;
-  const config = JSON.parse(document.getElementById('crossnote-data').dataset.config);
-  let source = config.sourceUri, markdown, editor, loading;
+  const nonce = document.currentScript.nonce;
+  const source = embedded.sourceUri;
+  let editor, loading;
   const modelReady = resource('table-model.js');
-  let pendingText;
-  function format(tables) {
-    if (!tables.length) return;
-    const key = source;
-    pendingText ||= currentText();
-    Promise.all([modelReady, pendingText]).then(([_, text]) => {
-      if (source !== key || !text.includes('<!-- table-config:')) return;
-      const parsed = window.noteTableModel.tables(text);
-      if (tables.length !== parsed.length) return;
-      tables.forEach((table, i) => {
-        if (parsed[i].raw.startsWith('<!--')) {
-          table.dataset.noteTable = encodeURIComponent(JSON.stringify(parsed[i].settings));
-        }
-      });
-      window.dispatchEvent(new Event('note-table-format'));
-    }).catch(() => { pendingText = null; });
-  }
   const cssReady = resource('../css/table-editor.css');
   const known = new WeakSet();
   let opening = false;
@@ -36,20 +21,16 @@
     openTable(table, cell, event);
   }, true);
   function attach() {
-    const changed = new Set();
     for (const table of document.querySelectorAll('.markdown-preview table')) {
       if (!eligible(table) || known.has(table)) continue;
       known.add(table);
       table.classList.add('note-editable');
       if (!table.title) table.title = 'セルをダブルクリックして表を編集';
-      changed.add(table.closest('.markdown-preview'));
     }
     if (editor && !editor.panel.isConnected) {
-      // MPE may render the entire preview again while another paragraph changes.
       const replacement = noteTables(editor.root)[editor.index];
       if (replacement?.isConnected) mount(editor, replacement);
     }
-    for (const root of changed) format(noteTables(root));
   }
   function eligible(t) {
     return t.tHead && !t.closest('pre,code,.katex,.mathjax,.note-sheet');
@@ -71,15 +52,6 @@
   };
   attach();
   new MutationObserver(attach).observe(document.body, {childList:true, subtree:true});
-  window.addEventListener('message', ({data}) => {
-    if (data?.command !== 'updateHtml' || !data.sourceUri) return;
-    source = data.sourceUri;
-    markdown = data.markdown;
-    pendingText = null;
-    if (editor && editor.source !== source) close();
-    if (editor?.expected && typeof markdown === 'string' &&
-        markdown.replace(/\r\n/g,'\n').includes(editor.expected)) close();
-  });
 
   function resource(file) {
     return new Promise((resolve, reject) => {
@@ -88,7 +60,7 @@
       el.onload = resolve;
       el.onerror = () => reject(Error('読み込めませんでした：' + file));
       if (css) { el.rel = 'stylesheet'; el.href = new URL(file, base); }
-      else el.src = new URL(file, base);
+      else { if (nonce) el.nonce = nonce; el.src = new URL(file, base); }
       document.head.append(el);
     });
   }
@@ -100,18 +72,13 @@
     await resource(dir+'jspreadsheet.js');
   }
   async function currentText() {
-    if (typeof markdown === 'string') return markdown;
-    const path = new URL(source).pathname;
-    const idx = path.lastIndexOf('/notes/');
-    if (idx < 0) throw Error('notes フォルダ内の Markdown が対象です。');
-    const result = await fetch(new URL('../..' + path.slice(idx), base), {cache:'no-store'});
-    if (!result.ok) throw Error('Markdown を保存してから表を開き直してください。');
-    return result.text();
+    return embedded.text();
   }
   function close() {
     if (!editor) return;
     const previous = editor;
     editor = null;
+    if (embedded) delete embedded.commitTable;
     clearTimeout(previous.timer);
     previous.table.classList.remove('note-editing');
     previous.outside.remove();
@@ -209,7 +176,7 @@
       return {rows, align, settings};
     }
     // The outside area and the explicit apply button both receive real clicks.
-    function prepare(link) {
+    function prepare() {
       const active = grid.querySelector('td.editor');
       if (active) sheet.closeEditor(active, true);
       const values = snapshot();
@@ -221,35 +188,17 @@
       const request = {source, index, original:current.raw.replace(/\r\n/g,'\n'), ...values};
       const change = model.patch(text, request);
       if (change.value === current.raw) return false;
-      const bytes = new TextEncoder().encode(JSON.stringify(request));
-      if (bytes.length > 48000) throw Error('表が大きすぎます。48 KB 以内になるように分割してください。');
-      const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-      link.href = 'vscode://technical-note.image-width/table?' + encoded;
-      editor.expected = change.value.replace(/\r\n/g,'\n');
-      return true;
+      embedded.apply('table', request);
     }
+    if (embedded) embedded.commitTable = () => {
+      if (editor !== state) return true;
+      if (!initial) return false;
+      try { prepare(); close(); return true; }
+      catch (error) { out.textContent = error.message; return false; }
+    };
     outside.onclick = apply.onclick = event => {
-      const link = event.currentTarget;
-      link.removeAttribute('href');
-      try {
-        if (!initial || state !== editor || state.expected) return;
-        if (!prepare(link)) { event.preventDefault(); close(); return; }
-        setTimeout(() => link.removeAttribute('href'), 0);
-        out.textContent = 'VS Code に反映中… 確認が表示されたら「Open」を押してください。';
-        panel.querySelector('.sheet-scroll').inert = true;
-        panel.querySelector('header').inert = true;
-        clearTimeout(editor.timer);
-        editor.timer = setTimeout(() => {
-          state.expected = null;
-          panel.querySelector('.sheet-scroll').inert = false;
-          panel.querySelector('header').inert = false;
-          out.textContent = '反映を確認できません。Markdown を確認し、必要に応じて再度「反映」を押してください。';
-        }, 6000);
-      } catch (error) {
-        link.removeAttribute('href');
-        event.preventDefault();
-        out.textContent = error.message;
-      }
+      event.preventDefault();
+      embedded.commitTable?.();
     };
   }
   async function openTable(table, cell, event) {

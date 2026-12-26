@@ -8,16 +8,24 @@ const resultCount = document.querySelector("#result-count");
 const emptyState = document.querySelector("#empty-state");
 let activeCategory = "all";
 
-const categories = [...new Set(notes.map((note) => note.category))];
-for (const category of categories) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "filter-button";
-  button.dataset.category = category;
-  button.setAttribute("aria-pressed", "false");
-  button.textContent = category;
-  filters.append(button);
+function renderCategories() {
+  filters.querySelectorAll('button:not([data-category="all"])').forEach(button=>button.remove());
+  const categories = new Set(notes.map(note=>note.category));
+  if (!categories.has(activeCategory)) activeCategory = "all";
+  filters.firstElementChild.classList.toggle("is-active",activeCategory === "all");
+  filters.firstElementChild.setAttribute("aria-pressed",String(activeCategory === "all"));
+  for (const category of categories) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "filter-button";
+    button.dataset.category = category;
+    button.setAttribute("aria-pressed", String(activeCategory === category));
+    button.classList.toggle("is-active",activeCategory === category);
+    button.textContent = category;
+    filters.append(button);
+  }
 }
+renderCategories();
 
 function formatDate(date) {
   const [year, month, day] = date.split("-");
@@ -38,6 +46,7 @@ async function openNote(note, button) {
     });
     const result = await response.json();
     if (!response.ok) throw Error(result.error || "ノートを開けませんでした。");
+    if (result.editorUrl) return location.assign(result.editorUrl);
   } catch (error) {
     alert("ノートを開けませんでした。 " + String(error));
   } finally {
@@ -131,6 +140,7 @@ function renderNotes() {
       card.addEventListener("click", () => openNote(note, card));
     } else {
       card.href = note.path.split("/").map(encodeURIComponent).join("/");
+      if (note.htmlOnly && location.protocol === "http:") card.href = "/__reader/" + card.getAttribute("href");
       card.setAttribute("aria-label", note.title + "を開く");
     }
 
@@ -164,7 +174,8 @@ function renderNotes() {
     card.append(top, title, description, footer);
     const row = document.createElement("div");
     row.className = "note-row";
-    row.append(card, noteOptions(note));
+    row.append(card);
+    if (!note.htmlOnly) row.append(noteOptions(note));
     list.append(row);
   }
   resultCount.textContent = visibleNotes.length + " 件";
@@ -196,3 +207,25 @@ document.addEventListener("keydown", (event) => {
   }
 });
 renderNotes();
+
+if (location.protocol === "http:" && ["127.0.0.1","localhost"].includes(location.hostname)) {
+  let version = "", pending = false;
+  async function syncCatalog() {
+    if (pending || document.hidden) return;
+    pending = true;
+    try {
+      const response = await fetch("/__catalog?" + version, {cache:"no-store"});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (document.querySelector("dialog[open],details[open]")) return;
+      version = data.version;
+      if (!data.notes || JSON.stringify(notes) === JSON.stringify(data.notes)) return;
+      notes.splice(0,notes.length,...data.notes);
+      renderCategories();
+      renderNotes();
+    } catch { /* The local server may be restarting. */ }
+    finally { pending = false; }
+  }
+  setInterval(syncCatalog,1500);
+  window.addEventListener("pageshow",syncCatalog);
+}

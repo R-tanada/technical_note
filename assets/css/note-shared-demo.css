@@ -2,7 +2,7 @@
 body.preview-container,
 html body[for="html-export"],
 .markdown-preview.markdown-preview {
-  background-color: #f7f7f7;
+  background-color: #fff;
 }
 
 .markdown-preview.markdown-preview {
@@ -261,7 +261,11 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
 .markdown-preview .note-edit:hover { background: #e1ebf3; }
 @media print {
   .markdown-preview .note-edit,
-  .markdown-preview .note-back { display: none; }
+  .markdown-preview .note-back,
+  .note-copy-button, .note-caption-action, .note-resize, a[data-path] { display: none !important; }
+  .markdown-preview.markdown-preview { max-width: none; overflow: visible; print-color-adjust: exact; }
+  .markdown-preview pre { white-space: pre-wrap !important; }
+  .markdown-preview img, .markdown-preview tr { break-inside: avoid; }
 }
 
 /* Titles use the rendered object's width, independent of the article width. */

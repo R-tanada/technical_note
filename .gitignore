@@ -3,3 +3,8 @@ __pycache__/
 .annotations/
 /tools/image-width/image-width.vsix
 *.py[cod]
+/.venv-desktop/
+/app/
+/build/desktop/
+
+/tools/editor/node_modules/

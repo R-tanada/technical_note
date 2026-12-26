@@ -1,6 +1,6 @@
 'use strict';
 const {locateImage} = require('./width');
-const {tables} = require('./table-model');
+const {tables} = require('../../assets/js/table-model');
 
 function patch(text, source, req) {
   const {kind, title, previous, index} = req;

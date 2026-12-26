@@ -1,0 +1,13 @@
+{
+  "save": "Ctrl+S",
+  "math": "Ctrl+M",
+  "table": "Ctrl+T",
+  "formatTable": "Alt+Shift+F",
+  "bold": "Ctrl+B",
+  "italic": "Ctrl+I",
+  "strike": "Ctrl+N",
+  "underline": "Ctrl+U",
+  "red": "Ctrl+R",
+  "yellow": "Ctrl+Y",
+  "clear": "Ctrl+D"
+}

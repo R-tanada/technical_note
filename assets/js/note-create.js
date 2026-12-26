@@ -29,12 +29,13 @@
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error || '作成できませんでした。');
+      if (result.editorUrl) return location.assign(result.editorUrl);
       form.reset();
       if (result.opened) {
         message.textContent = '';
         dialog.close();
       } else {
-        message.textContent = result.message || 'ノートは作成済みです。VS Code で開けませんでした。';
+        message.textContent = result.message || 'ノートは作成済みです。編集画面を開けませんでした。';
       }
     } catch (error) {
       message.textContent = String(error);

@@ -1,264 +1,88 @@
 # 技術ノート
 
-MarkdownをVS Codeで編集し、Markdown Preview Enhanced（MPE）でプレビューとHTML出力を行う技術ノートです。トップページは検索・カテゴリ絞り込みに対応しています。
-
-## Windows でトップを起動する
-
-1. Python と VS Code が利用できることを確認します。Python は `python --version` または `py -3 --version` で確認できます。
-2. エクスプローラでプロジェクト直下の `Open Technical Notes.bat` をダブルクリックします。
-3. ローカルサーバーが起動し、既定のブラウザで `http://127.0.0.1:8765/` を開きます。起動済みなら同じサーバーを再利用します。
-4. 「新規ノート」から作成すると、VS Code でプロジェクトと Markdown を開きます。MPE の保存時出力と目次更新には、VS Code の監視タスクが必要です。
-
-サーバーを停止するには、起動したターミナルで `Ctrl + C` を押すか、そのウィンドウを閉じます。お気に入りには上記の URL を登録できます。停止中はバッチを再実行してください。
-
-手動起動も可能です。
-
-```powershell
-python tools/note_server.py --open
-```
-
-### タスクバーから起動する
-
-1. `Open Technical Notes.bat` を右クリックし、「その他のオプションを表示」→「送る」→「デスクトップ（ショートカットを作成）」などからショートカットを作ります。
-2. ショートカットの「プロパティ」を開きます。「リンク先」を次の形式に変更します。プロジェクトの場所は実際のパスに置き換えてください。
-
-   ```text
-   C:\Windows\System32\cmd.exe /c ""C:\実際の場所\technical_note\Open Technical Notes.bat""
-   ```
-
-3. 同じプロパティの「アイコンの変更」→「参照」で、プロジェクト内の `assets/icons/technical-note.ico` を選びます。「OK」→「適用」で保存します。
-4. ショートカットを右クリックし、「その他のオプションを表示」からタスクバーへのピン留めを試します。Windows の設定によっては項目が表示されない場合があります。
-
-アイコンはタイトル左の書類を元にしたものです。ショートカットは ICO ファイルを参照するため、移動した場合はアイコンを再指定してください。元の SVG は `assets/icons/technical-note.svg` です。
+Markdown を編集し、数式・画像・表をプレビューしながら HTML として保存できる Windows アプリです。
 
 ## 別のPCで使い始める
 
-**閲覧だけなら**、出力済みの HTML、画像、`assets/` を元のフォルダ構成のまま移してブラウザで開けます。画像編集・リサイズ・表編集・図表タイトル編集の操作は VS Code の MPE プレビュー限定です。ローカルサーバー経由でノートの HTML を開いた場合も同じです。
+1. Windows x64 で Microsoft Edge WebView2 Runtime を利用できることを確認します。Python、Node.js、VS Code のインストールは不要です。
+2. 書き込み可能な専用の空フォルダを作り、`app/Technical Notes.exe` だけをコピーして起動します。初回は変換エンジンの展開に数十秒以上かかる場合があります。2回目からはキャッシュを再利用します。
+3. 「新規ノート」から作成します。タスクバーにピン留めすると次回から直接開けます。
 
-### 編集に必要なもの（Windows）
+既存のノートを移すには、終了後に `notes/` を画像・添付ファイル・`.annotations/` ごとコピーします。exe にノートは含まれません。設定も移す場合は `shortcuts.json`、変更した CSS とテンプレートもコピーしてください。新規配布時は exe の横、従来の開発フォルダでは `app/` の親が保存先です。
 
-| 使いたい機能 | 必要なもの |
-|---|---|
-| Markdown のプレビューと HTML 出力 | デスクトップ版 VS Code、Markdown Preview Enhanced（MPE）、プロジェクトの設定とひな形 |
-| 画像の表示幅変更・表の直接編集・図表タイトル編集 | 上記に加えて、MPE のプレビュースクリプト設定と自作拡張 Technical Note Tools 1.3.0 以降 |
-| Markdown の文字装飾 | Technical Note Tools 1.3.0 以降。太字・斜体・取り消し線のキー操作には [Markdown All in One](https://marketplace.visualstudio.com/items?itemName=yzhang.markdown-all-in-one) |
-| PNG への注釈・ファイル名変更 | MPE のプレビュースクリプト設定、ブラウザ、`Open Technical Notes.bat` で起動したサーバー（ポート 8765） |
-| HTML に表の書式・コピーボタンを反映、一覧を更新 | Python と VS Code の自動監視タスク |
+初回に `assets/`、`templates/`、`index.html`、`notes/`、`shortcuts.json` を用意します。開発フォルダでは既存のソースを優先します。配布先では起動時にアプリ用 JS・HTML を同梱版に合わせ、異なる旧版を `%LOCALAPPDATA%\TechnicalNotes\backups` に退避します。独自の CSS・テンプレートは保持します。標準のグレー背景のままの旧 CSS は白背景に更新します。
 
-### 移行元で確認すること
+## 印刷・PDF保存
 
-- `assets/`、`notes/`、`templates/`、`tools/`、`.crossnote/`、`.vscode/`、起動用のバッチを含むプロジェクト全体を移します。Git を使う場合、未コミットのファイルは別 PC のクローンに含まれません。`git status --short` で新しい画像や `tools/image-width/`、`assets/vendor/` の取りこぼしがないか確認してください。
-- 過去の矢印や文字を再編集したい場合は、画像の隣の **`.annotations/` も別途コピー**します。Git 管理外です。完成 PNG と同じ時点の原本 PNG・JSON をセットで移してください。原本には隠した内容も残るため、閲覧用の配布物には含めません。
-- 表のデータ・書式と画像の表示幅は Markdown 内にあります。表用の別データファイルは不要です。
+閲覧中または編集中に **Ctrl+P** を押します。編集画面ではプレビューの本文を印刷します。印刷画面の送信先で「PDF に保存」または「Microsoft Print to PDF」を選択します。印刷で Markdown は保存されません。
 
-### 移行先での初回セットアップ
+## ショートカットの変更
 
-1. デスクトップ版 VS Code 1.85 以降、[Markdown Preview Enhanced](https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced)（動作確認版 0.8.44）、Python 3.10 以降をインストールします。`python --version` と `code --version` を確認します。Python の追加パッケージは不要です。marker.js、Jspreadsheet CE、jSuites は同梱済みで、Node.js や npm のインストールも不要です。
-2. VS Code で `technical_note` フォルダ全体を開きます。内容を確認してワークスペースを信頼し、[MPE のユーザー設定](#mpe-のプレビュー設定)と[自動監視](#自動監視を許可する)を有効にします。ユーザー設定とタスクの許可は PC ごとに確認してください。
-3. 画像の表示幅変更・表編集・図表タイトル編集・文字装飾を使う場合は、プロジェクト直下で以下を実行します。自作拡張の VSIX は Git 管理外なので、同梱のソースから作成します。
-
-   ```powershell
-   python tools/image-width/package.py
-   code --install-extension tools/image-width/image-width.vsix
-   code --list-extensions --show-versions | Select-String 'technical-note.image-width'
-   ```
-
-   `technical-note.image-width@1.3.0` 以降が表示されれば導入済みです。`code` が使えない場合は、VS Code の「拡張機能」→「…」→「VSIX からのインストール」で生成したファイルを選択します。
-4. VS Code でフォルダを開き直し、監視タスクの起動を確認します。PNG 注釈・改名を使うときは `Open Technical Notes.bat` も起動します。画像の表示幅変更・表編集・図表タイトル編集だけならサーバーは不要です。
-
-### Markdown で文字を装飾する
-
-VS Code で Markdown 本文を選択して使います。旧版からの更新は上記の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行してウィンドウを再読み込みします。旧名 Technical Note Image Width と拡張 ID は同じです。
-
-| キー | 操作 | 記法 |
-|---|---|---|
-| Alt+R | 赤文字 | `<span class="red">文字</span>` |
-| Alt+Y | 黄色マーカー | `<mark>文字</mark>` |
-| Alt+U | 下線 | `<u>文字</u>` |
-| Alt+Z | 上の3種類と太字・斜体・取り消し線を解除 | 本文を残す |
-| Ctrl+B / Ctrl+I / Alt+S | 太字 / 斜体 / 取り消し線（Markdown All in One） | `**文字**` / `*文字*` / `~~文字~~` |
-
-赤文字・黄色マーカー・下線は選択を保ったまま重ねられます。同じキーでもう一度その装飾だけを外せます。Ctrl+Z で直前の操作を戻せます。何も選択していない場合、Alt+Z は通常の折り返し切り替えです。
-
-自作の4キーは1行内の本文または表の1セル内で使います。コード・数式・画像記法・図表タイトル・複数行・タグの片側だけを含む選択は対象外です。エディターではタグを薄く表示します。プレビューと出力 HTML の配色は `assets/css/note-shared-demo.css` にあります。
-
-### プレビューで画像の表示幅を変更する
-
-1. MPE プレビューを開き直し、画像の右下に表示される ↘ を左右にドラッグします。Shift を押すと 10px 刻みになります。ダブルクリックで幅指定を解除できます。
-2. マウスを離すと VS Code に幅を渡します。「Allow 'Technical Note Tools' extension to open this URI?」と表示されたら、操作直後であることを確認して「Open」を押します。確認を閉じた場合は、プレビュー右下の再試行リンクから再度反映できます。
-3. `![説明](image.png){width=400px}` のように、選んだ画像の幅が変わります。保存済みの本文は自動保存します。未保存の編集がある場合は Ctrl+S でまとめて保存してください。HTML には MPE の保存時エクスポートで反映されます。
-
-対象は信頼済みのワークスペースで開いている `notes/` 内の Markdown と、相対パスで直接挿入した PNG・JPEG・GIF・WebP・SVG です。元の画像ファイルは変わりません。ローカルサーバーは不要です。出力済み HTML にはリサイズ用ハンドルを表示しません。
-
-### プレビューで図表タイトルを付ける
-
-自作拡張 1.3.0 以降を使用します。更新時は上の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行後に VS Code のウィンドウを再読み込みしてください。
-
-1. 独立した行の画像、またはパイプ区切りの表にマウスを重ね、「＋ タイトル追加」を押します。
-2. 1 行のタイトルを入力し、Enter または「反映」で確定します。Esc でキャンセルできます。VS Code の確認が出たら「Open」を選びます。未保存の編集がある場合は Ctrl+S で保存してください。
-3. 変更はタイトルをダブルクリックします。空欄にして Enter または「削除」で確定するとタイトルだけを消せます。
-
-タイトルは既定で非表示です。代替テキストとは独立しており、自動採番はありません。画像の下、表の上で表示幅に合わせて中央に揃います。出力 HTML は閲覧専用です。
-
-Markdown から指定するときは、次のように空行で区切ります。表に `table-config` コメントがある場合は、その前にタイトルを置きます。
-
-```markdown
-![モータの断面写真](motor.png){width=400px}
-
-図: モータの構造
-
-表: 定格仕様
-
-| 項目 | 値 |
-| --- | --- |
-| 出力 | 100 W |
-```
-
-### プレビューで表を編集する
-
-画像幅と同じ VS Code 拡張「Technical Note Tools」1.3.0 以降を使用します。旧版から更新するときは上の手順で VSIX を作り直し、`code --install-extension tools/image-width/image-width.vsix --force` を実行して VS Code を再起動します。
-
-1. `notes/` 内の Markdown に通常のパイプ区切りの表を作ります。MPE プレビューでセルをダブルクリックすると、前後の本文を表示したまま、そのセルから編集できます。
-2. 1 行目は表の見出しです。Enter で入力を確定し、Tab と Shift+Tab でセルを移動します。数式は `$P=VI$` のような原文で扱い、表計算の式は実行しません。セル内の改行は `<br>` に変換されます。
-3. 列記号・行番号の境界をドラッグして幅・高さを調整できます。行や列の追加と削除は右クリック、太字と背景色は範囲選択後に上部のボタンから操作します。
-4. 「✓ 反映」またはプレビュー内の表の外をクリックすると、対象の表を Markdown に書き戻します。VS Code の確認が出たら画像幅と同じく「Open」を押します。未保存の本文がある場合は Ctrl+S で保存してください。「× キャンセル」は変更を破棄します。編集中に元の表が変わった場合は開き直してください。
-
-列幅・行高・書式は表の直前の `<!-- table-config: ... -->` に保存します。出力 HTML は通常の閲覧用テーブルです。MPE がコメントを取り除くため、監視タスク `tools/link_note_copy.py --watch` が HTML 出力時に表示設定を付加します。初回導入前から監視タスクを起動している場合は再起動してください。
-
-セル結合・複数段の見出し・HTML 直書きの表は非対応です。1 回の反映は変更前の表と編集後のデータ等を合わせて 48 KB までです。編集時のみ [Jspreadsheet CE 5.0.4](https://github.com/jspreadsheet/ce) と [jSuites 5.13.5](https://github.com/jsuites/jsuites) を読み込みます。配布ファイルと MIT ライセンスは `assets/vendor/jspreadsheet/` にあります。
-
-### スクリーンショットへの注釈
-
-1. `Open Technical Notes.bat` でローカルサーバーを起動します。更新前から起動中の場合は再起動してください。MPE からは既定ポート 8765 を使用します。
-2. 下記の MPE 設定を有効にし、テンプレートの `note-code-copy.js` を読み込むノートを開きます。すでにプレビューを開いている場合は一度開き直してください。
-3. `notes/ノート名/` 以下の PNG を `![画面](image.png)` のように貼ります。MPE プレビューで画像にマウスを重ね「画像編集」を押します。編集画面はブラウザで開きます。
-4. ブラウザの編集画面で図形や文字を追加し、✓ で保存します。× はキャンセルです。ブラウザが自動で閉じない場合は保存完了の表示を確認してタブを閉じます。MPE ではプレビューに戻ると対象の画像を読み直します。更新されない場合はプレビューを開き直してください。
-
-画像だけを編集すると同じ PNG を元の解像度で置き換えます。Markdown は変更しません。保存リクエストは注釈と Base64 変換後の画像を合わせて 32 MiB までです。
-
-**名前を変更する場合**は、画像を開く前に VS Code で参照元の Markdown を保存してください。サーバーからは未保存の編集内容を確認できません。編集画面上部のファイル名を変更し、✓ を押すと、PNG と既存の原本・注釈ファイルをまとめて改名します。拡張子は固定です。名前だけ変更した場合は PNG の内容を維持します。
-
-`notes/` 内で同じ画像を指す Markdown の相対参照（例 `![説明](image.png){width=400px}`）と HTML の `img src` を更新します。空白は参照先では `%20` になります。参照形式リンクや埋め込みデータは対象外です。同名ファイルがある場合や、保存済みの参照がない場合、編集中に参照元の Markdown がディスク上で変わった場合は改名しません。
-
-原本と再編集用データは画像と同じ場所の `.annotations/image.original.png` と `.annotations/image.json` に保存します。これらは Git 管理外なので、別の PC でも再編集する場合はフォルダごとバックアップしてください。原本には隠した部分も残ります。画像を外部で差し替える場合は、対応する原本と JSON を先に別の場所へ退避してください。
-
-編集画面は npm の [@markerjs/markerjs3](https://markerjs.com/) 3.10.0（Linkware）と [@markerjs/markerjs-ui](https://markerjs.com/ui) 1.1.0（MIT）の配布 JS と LICENSE を `assets/vendor/markerjs/` に同梱しています。クレジット表示を維持してください。閲覧時はこれらのライブラリを読み込みません。
-
-### MPE のプレビュー設定
-
-1. VS Codeで `Ctrl + Shift + P` を押します。
-2. `Preferences: Open User Settings (JSON)`（ユーザー設定を開く）を選びます。
-3. 既存の JSON オブジェクト内に次の項目を追加して保存します。
+`notes/` と同じ階層の `shortcuts.json` をテキストエディターで変更し、ノートの編集画面を開き直します。例えば数式を Ctrl+Q に、赤文字を Alt+Shift+R に変更する場合は次のように指定できます。
 
 ```json
-"markdown-preview-enhanced.enablePreviewScripts": true
+{
+  "math": "Ctrl+Q",
+  "red": "Alt+Shift+R"
+}
 ```
 
-既存の項目との間にはカンマを入れてください。この設定は VS Code のユーザー全体に適用されます。ローカルスクリプトを許可するため、信頼できる Markdown のみをプレビューしてください。
+Ctrl または Alt と英数字1文字を組み合わせます。Shift も追加できます。空文字で割り当てを解除し、省略した項目には既定値を使います。形式の誤り、重複、印刷用 Ctrl+P との競合があれば、画面下部に案内を出し全項目を既定値に戻して動作します。OS や常駐アプリが使うキーは避けてください。
 
-プロジェクト側の `.vscode/settings.json` にある `markdown-preview-enhanced.enableScriptExecution` は別の設定です。ひな形の JS インポートを使う場合は同梱の設定を維持し、MPE のプレビューを開き直してください。
+| 項目 | 既定値 | 操作 |
+|---|---|---|
+| save | Ctrl+S | 保存 |
+| math | Ctrl+M | 数式の切り替え |
+| table / formatTable | Ctrl+Alt+T / Alt+Shift+F | 表の挿入・整形 |
+| bold / italic | Ctrl+B / Ctrl+I | 太字・斜体 |
+| strike / underline | Alt+S / Alt+U | 取り消し線・下線 |
+| red / yellow | Alt+R / Alt+Y | 赤文字・黄色マーカー |
+| clear | Alt+Z | 選択中の装飾解除、未選択時は折り返し切り替え |
 
-### 自動監視を許可する
+### 入力支援
 
-1. `Ctrl + Shift + P` を押し、`Tasks: Manage Automatic Tasks` を選びます。
-2. `Allow Automatic Tasks` を選びます。
-3. プロジェクトのフォルダを開き直します。ターミナルに `Watching MPE HTML exports and note metadata in ...` と表示されれば起動しています。
-4. 起動しない場合は `Ctrl + Shift + P` → `Tasks: Run Task` → `MPE: HTMLコピー機能の監視` を選びます。停止はそのターミナルで `Ctrl + C` です。
+Markdown 欄で単語を入力すると候補が出ます。上下キーで選択し、Enter または Tab で確定、Esc で閉じます。日本語入力中は先に変換を確定してください。
 
-自動タスクは信頼済みワークスペースで許可してください。手動で監視する場合はプロジェクト直下で `python -u tools/link_note_copy.py --watch` を実行しても同じです。二重起動は避けてください。
-
-macOS/Linuxなどで `python` が見つからず `python3` を使う場合は、`.vscode/tasks.json` の `command` を2か所とも `python3` に変更してください。
-### ひな形の読み込み行を確認する
-
-```text
-@import "../../assets/css/note-shared-demo.css"
-@import "../../assets/js/note-code-copy.js"
-```
-
-この2行はMPEのファイル読み込み構文です。通常のCSSの `@import` でJavaScriptを読み込む構文ではありません。ひな形をそのままコピーすれば追加記入は不要です。
-
-- CSSはプレビューと出力HTMLの共通デザインに使います。
-- JS は MPE プレビューのコードコピー・画像編集・表編集を有効にします。出力 HTML では監視処理が共有 JS の参照と表の表示設定を追加します。
-- `notes/ノート名/ノート名.md` からルートの `assets/` を参照する相対パスです。階層を変えたら2行と一覧リンクのパスを調整します。
-
-MPEのコードチャンク実行とJSインポートはプロジェクト設定の `markdown-preview-enhanced.enableScriptExecution`、プレビューのユーザースクリプト許可はユーザー設定の `markdown-preview-enhanced.enablePreviewScripts` を確認してください。拡張機能のバージョンによって許可条件が異なる場合があります。信頼できるプロジェクトでのみ有効にしてください。
-
-### 別 PC での動作確認
-
-1. VS Codeのターミナルで `python --version` を実行します。MPEがなければ `code --install-extension shd101wyy.markdown-preview-enhanced` でもインストールできます。CLIが使えない場合は拡張機能画面で検索してください。
-2. `Ctrl + Shift + P` → `Preferences: Open Workspace Settings (JSON)` で `.vscode/settings.json` を確認します。ひな形に含まれる `enableScriptExecution` とコードテーマ設定を確認してください。
-3. 同じく `Preferences: Open User Settings (JSON)` で `enablePreviewScripts` を設定します。設定名は前節の完全な名前を使ってください。
-4. 自動タスクを許可し、監視ターミナルの起動メッセージを確認します。起動しなければ `Tasks: Run Task` から監視タスクを実行します。
-5. ひな形からノートを作り、MPEのプレビューを開きます。Pythonなどのコードブロックにコピーが出るか確認します。
-6. `Ctrl + S` で保存し、同じフォルダのHTMLをブラウザで開きます。コピーが出ない場合は監視ログを確認し、HTML内に `technical-note-copy` があるか検索します。トップ一覧は再読み込みして確認します。
-7. テスト用 PNG の右下をドラッグして Markdown に `{width=...px}` が付くこと、表のセルをダブルクリックして値を変え、表の外をクリックすると Markdown が更新されることを確認します。
-8. PNG の「画像編集」で保存後、再度開いて注釈を選択できることを確認します。ブラウザで出力 HTML を開き、画像にマウスを重ねても編集ボタン・リサイズハンドルが出ず、表も閲覧専用であることを確認します。古いボタンが残っている場合は `Ctrl + F5` で再読み込みします。
-
-### 手動コマンドとトラブル時の確認
-
-プロジェクト直下で実行します。
-
-```powershell
-python --version
-python -u tools/link_note_copy.py --watch
-```
-
-監視を停止してから個別に実行する場合の例です。パスは実際のノート名に置き換えてください。
-
-```powershell
-python tools/link_note_copy.py "notes/ノート名/ノート名.html"
-python tools/update_catalog.py
-```
-
-`python` が見つからない場合は Windows の `py --version` または macOS/Linux の `python3 --version` を確認します。使えるコマンドに合わせて `.vscode/tasks.json` の2か所の `command` と手動コマンドを変更します。監視が二重起動していないことも確認してください。
-
-プレビューだけ反映されない場合は、MPEを使っているか、ユーザー設定、ワークスペースの信頼状態、相対パスを確認します。HTMLだけ反映されない場合は、MPEの出力先と監視ログ、共通CSSへの参照を確認します。ローカルファイルでコピーが失敗する場合はブラウザのクリップボード権限も確認してください。
-## 日常の使い方
-
-1. `templates/note-template.md` を `notes/ノート名/ノート名.md` にコピーします。
-2. `title`、`category`、`date` を記入します。日付は `YYYY-MM-DD` 形式です。`description` と `tags` は任意です。タグは `[タグ1, タグ2]` のように1行で記入します。
-3. 本文を書きます。画像はノートのフォルダに置き、相対パスで参照します。
-4. コマンドパレットから `Markdown Preview Enhanced: Open Preview to the Side` を選びます。
-5. `Ctrl + S` で保存します。ひな形の `export_on_save` と `html.offline` により、同じフォルダにHTMLが出力されます。
-6. 新規作成には `Open Technical Notes.bat` からトップを開きます。閲覧だけなら `index.html` を直接開くこともできます。一覧が変わったら再読み込みしてください。
-
-ひな形のCSS・JS・一覧へのリンクは、上記のノートフォルダ構成を前提にしています。階層を変えた場合は相対パスを調整してください。
-
-## 自動監視
-
-`.vscode/tasks.json` の `MPE: HTMLコピー機能の監視` が、プロジェクトを開いたときに起動します。自動タスクは信頼済みワークスペースで許可されている必要があります。
-
-ターミナルに次の表示が出れば監視中です。
-
-```text
-Watching MPE HTML exports and note metadata in ...
-Press Ctrl+C to stop.
-```
-
-起動しない場合は `Tasks: Run Task` から上記タスクを手動実行できます。監視スクリプトを編集した後は、実行中のタスクを停止して再起動してください。
-
-監視の内部処理は次のとおりです。
-
-- `tools/link_note_copy.py` が `notes/` と `examples/` のHTMLを確認します。共通CSSを参照するHTMLに、コピー用の共通JSリンクを追加します。MPEが再出力してリンクが消えた場合も追加します。
-- `notes/` のMarkdownの追加・変更・削除・名前変更を検知すると、`tools/update_catalog.py` を実行します。
-- 一覧生成はYAMLの `title`、`category`、`date` を必須とします。空欄や形式不備のノートは警告を出して一時的に一覧から除外します。
-- `assets/js/notes-data.js` が更新され、`index.html` の検索・絞り込みに使われます。
-
-監視が止まっている場合、一覧だけなら `python tools/update_catalog.py` で更新できます。HTMLのコピー用リンクだけなら `python tools/link_note_copy.py notes/ノート名/ノート名.html` で追加できます。
-
-## ファイルの役割
-
-| ファイル・フォルダ | 役割 |
+| 操作 | 動作 |
 |---|---|
-| `index.html` | トップページ |
-| `assets/css/top.css` | トップのデザイン |
-| `assets/css/note-shared-demo.css` | 個別ノートの共通デザイン |
-| `assets/js/app.js` | トップの一覧表示・検索・絞り込み |
-| `assets/js/notes-data.js` | 自動生成する一覧データ |
-| `assets/js/note-code-copy.js` | コードのコピー機能 |
-| `templates/note-template.md` | 新規ノートのひな形 |
-| `.crossnote/` | MPEのワークスペース設定 |
-| `.vscode/` | VS Codeの設定とタスク |
-| `tools/` | 一覧更新とHTMLリンク追加の処理 |
+| `table` を入力して候補を Enter で確定 | 表のサイズ選択を開きます。Ctrl+Alt+T でも開けます。 |
+| 表のサイズ選択 | 初期値は見出し込みで3列3行。マス目をクリックするか、矢印キーで調整して Enter。列数と行数の直接入力も可能です。 |
+| `link`、`image` | リンクや画像の記法を挿入します。Tab と Shift+Tab で入力欄を移動します。 |
+| リンク先の `(` や `/` を入力 | notes 内のファイルとフォルダを表示します。画像では画像ファイルに絞ります。# で現在のノートの見出しを選べます。 |
+| Ctrl+M | 選択した文字かカーソル位置で、行内数式、独立した数式、通常の文字の順に切り替えます。 |
+| 数式内で `\` | KaTeX の候補を表示します。`\fr` で分数を選び、Tab で分子から分母へ移ります。式番号は独立した数式で `\tag{1}` を使います。 |
+| `math`、`equation`、`code`、`codeblock` | 行内数式、独立した数式、行内コード、コードブロックを挿入します。 |
+| `heading1` ～ `heading6`、`note`、`task` | 見出し、メモ、チェック項目を作ります。 |
+| リストで Enter | 行頭記号、番号、チェック欄を続けます。空の項目で Enter を押すと終了します。Tab と Shift+Tab で字下げを変更できます。 |
+| Markdown の表で Tab / Shift+Tab | 両端に縦線がある表でセルを移動します。最後のセルで Tab を押すと空行を追加します。Shift+Alt+F で列を整形できます。 |
 
-MPEのoffline HTMLにはMPE自身のスタイルなどが埋め込まれます。ノートの共通CSSとコピー用JSは外部ファイルを参照するため、別PCへ移す際はフォルダ構成を維持してください。
+### アプリ内編集
+
+- 左側の Monaco Editor で入力すると、右側のプレビューと目次が更新されます。目次、表示モード、分割幅、同期、折り返しの設定を次回も維持します。境界線をドラッグして幅を調整できます。右上で編集のみ・分割・プレビューのみ、スクロール同期を切り替えます。
+- Ctrl+S または「保存」で Markdown と同名の HTML を更新します。外部で Markdown が変更された場合は保存を中止します。プレビューだけではファイルを更新しません。
+- 「戻る」やアプリ終了時には、未保存の変更を保存するか、破棄するか、操作をキャンセルするか選べます。
+- Markdown 欄でスクリーンショットを Ctrl+V すると、ノートと同じフォルダに PNG が作成され、画像の参照を挿入します。貼り付けた画像ファイルはノートの変更を破棄しても残ります。
+- プレビューの画像右下をドラッグして幅を変更します。Shift で 10px 刻み、ダブルクリックで幅指定を解除します。PNG の「画像編集」から marker.js を開き、描画やファイル名を変更できます。画像の保存は即時です。改名すると既存の参照と編集中の Markdown を更新し、エディターの取り消し履歴をリセットします。
+- 表のセルをダブルクリックすると Jspreadsheet で編集できます。「反映」か表の外をクリックして Markdown に反映します。「キャンセル」で表の変更を破棄できます。
+- 画像や表にマウスを置き「＋ タイトル追加」を押します。既存のタイトルはダブルクリックで編集できます。Enter で確定、Esc でキャンセル、空欄で確定すると削除します。
+- 幅・表・タイトルの変更は編集中の Markdown に反映し、Ctrl+S でファイルに保存します。閲覧用 HTML にこれらの操作ボタンは表示しません。
+
+Markdown の変換処理は編集時に起動し、変換が5分間ないと停止します。次の変換時に再起動します。最小化中もローカルサーバー（127.0.0.1 のポート 8765）と監視は動作します。二重起動時は既存のウィンドウを前面に戻します。外部サイトは既定ブラウザで開きます。位置・サイズと desktop.log は `%LOCALAPPDATA%\TechnicalNotes` に保存します。
+
+### エクスプローラーから追加する
+
+| `notes/` 内の構成 | 一覧での扱い |
+|---|---|
+| 専用フォルダ内の Markdown と同名 HTML | 通常ノート |
+| 専用フォルダ内の Markdown のみ | 下書き。クリックで編集 |
+| HTML のみ | 閲覧専用。タイトルは title 要素、なければファイル名。カテゴリは未分類、日付は更新日 |
+
+Markdown はひな形の title、category、date が必要です。単体 HTML は原本を変更せず、アプリでは隔離したフレームで表示します。フォーム送信や一部のスクリプトは制限されます。起動時と実行中に変更を検知し、ホームの一覧を更新します。
+
+## 開発用の再ビルド
+
+アプリを閉じ、Python 3.12 x64 と Node.js 24 x64（npm を含む）を用意して `Build Technical Notes.bat` を実行します。npm と pip のパッケージ取得が必要です。`app/Technical Notes.exe` が配布用です。`app/runtime/` はビルド用で、配布不要です。ビルド成果物は Git 管理外です。
+
+`assets/css/top.css` は一覧、`assets/css/note-shared-demo.css` は本文、`assets/editor/editor.css` は編集画面のデザインです。ローカルの CSS を変更したら画面を開き直します。配布する exe に含める場合は再ビルドします。
+
+ログと変換エンジンのキャッシュは `%LOCALAPPDATA%\TechnicalNotes` にあります。ポート 8765 を使用中と表示された場合は以前に起動したアプリや開発用サーバーが残っていないか確認してください。

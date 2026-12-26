@@ -16,12 +16,17 @@ import update_catalog
 import annotations_api
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from create_note import create_note
-from open_note import open_in_vscode
+from embedded_editor import EmbeddedEditor
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .portable import workspace_root
+else:
+    from portable import workspace_root
+
+ROOT = workspace_root(__file__)
 INSTANCE_ID = hashlib.sha256(str(ROOT).encode("utf-8")).hexdigest()
 FILE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".pdf", ".xlsx", ".docx", ".pptx", ".step", ".stp"}
 
@@ -84,6 +89,24 @@ class LocalServer(ThreadingHTTPServer):
         super().server_bind()
 
 class NoteHandler(SimpleHTTPRequestHandler):
+    def is_app_asset(self):
+        target = Path(self.translate_path(self.path))
+        return ROOT / "assets" in target.parents and target.suffix.lower() in (".js", ".css", ".html")
+
+    def send_head(self):
+        # Restoring a source file can move its mtime behind WebView2's cached copy.
+        if self.is_app_asset():
+            del self.headers["If-Modified-Since"]
+        return super().send_head()
+
+    def end_headers(self):
+        path = self.translate_path(self.path)
+        target = Path(path)
+        if target.suffix.lower() == ".html" and ROOT / "notes" in target.parents and not target.with_suffix(".md").is_file():
+            self.send_header("Content-Security-Policy", "sandbox allow-scripts; form-action 'none'")
+        self.send_header("Cache-Control", "no-store" if self.is_app_asset() else "no-cache")
+        super().end_headers()
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
@@ -109,7 +132,52 @@ class NoteHandler(SimpleHTTPRequestHandler):
             or relative.parts[0] in ("assets", "notes")
         )
 
+    def editor_url(self, path):
+        return "/assets/editor/index.html?source=" + quote(path.relative_to(ROOT).as_posix())
+
     def do_GET(self):
+        embedded = getattr(self.server, "embedded", None)
+        if embedded and self.valid_host() and self.path in ("/__editor/vendor.js", "/__editor/vendor.css", "/__editor/worker.js"):
+            file = embedded.runtime / "public" / self.path.split("/")[-1]
+            if not file.is_file():
+                self.send_error(404)
+                return
+            with file.open("rb") as stream:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/css" if file.suffix == ".css" else "text/javascript")
+                self.send_header("Content-Length", str(file.stat().st_size))
+                self.end_headers()
+                self.copyfile(stream, self.wfile)
+            return
+        if self.valid_host() and self.path.startswith("/__catalog?"):
+            catalog = update_catalog.CATALOG_FILE
+            if not catalog.exists():
+                self.send_error(404)
+                return
+            version = str(catalog.stat().st_mtime_ns)
+            if urlsplit(self.path).query == version:
+                self.reply_json(200, {"version": version})
+            else:
+                raw = catalog.read_text(encoding="utf-8").partition("window.techNotes = ")[2]
+                self.reply_json(200, {"version": version, "notes": json.loads(raw.strip().rstrip(";"))})
+            return
+        if self.valid_host() and self.path.startswith("/__reader/"):
+            path = (ROOT / unquote(urlsplit(self.path).path[len("/__reader/"):])).resolve()
+            if (ROOT / "notes" not in path.parents or not path.is_file()
+                    or path.suffix.lower() != ".html" or path.with_suffix(".md").exists()):
+                self.send_error(404)
+                return
+            src = "/" + quote(path.relative_to(ROOT).as_posix())
+            body = ('<!doctype html><meta charset="utf-8"><title>技術ノート</title>'
+                    '<body style="margin:0;height:100vh;display:flex;flex-direction:column">'
+                    '<a style="padding:8px 16px;color:#1264ba" href="/">← 技術ノート一覧へ</a>'
+                    f'<iframe sandbox="allow-scripts" style="flex:1;border:0" src="{src}"></iframe>').encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/__health" and self.valid_host():
             self.reply_json(200, {"instance": INSTANCE_ID})
             return
@@ -138,8 +206,10 @@ class NoteHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        embedded = getattr(self.server, "embedded", None)
+        editing = embedded and self.path == "/api/editor"
         annotation = self.path in ("/api/annotation/load", "/api/annotation/save")
-        if not self.valid_host() or not (annotation or self.path in ("/api/notes", "/api/open-note", "/api/open-file", "/api/trash-note")):
+        if not self.valid_host() or not (editing or annotation or self.path in ("/api/notes", "/api/open-note", "/api/open-file", "/api/trash-note")):
             self.reply_json(404, {"error": "Not found"})
             return
         # Browser requests must come from this local page. No CORS is enabled.
@@ -151,10 +221,13 @@ class NoteHandler(SimpleHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            limit = 32 * 1024 * 1024 if self.path == "/api/annotation/save" else 4096
+            limit = 32 * 1024 * 1024 if editing or self.path == "/api/annotation/save" else 4096
             if not 0 < size <= limit:
                 raise ValueError("入力サイズが不正です。")
             data = json.loads(self.rfile.read(size))
+            if editing:
+                self.reply_json(200, embedded.handle(data))
+                return
             if annotation:
                 self.reply_json(200, annotations_api.handle(ROOT, data, self.path.endswith("/save")))
                 return
@@ -189,8 +262,7 @@ class NoteHandler(SimpleHTTPRequestHandler):
                         return
                     self.reply_json(200, {"trashed": True})
                     return
-                open_in_vscode(source, workspace=ROOT)
-                self.reply_json(200, {"message": "VS Code に表示を要求しました。"})
+                self.reply_json(200, {"opened": True, "editorUrl": self.editor_url(source)})
                 return
             if not isinstance(data, dict) or not all(
                 isinstance(data.get(key), str) for key in ("title", "category")
@@ -207,14 +279,8 @@ class NoteHandler(SimpleHTTPRequestHandler):
             self.reply_json(500, {"error": f"処理できませんでした: {error}"})
             return
 
-        opened = True
-        message = ""
-        try:
-            open_in_vscode(path, workspace=ROOT)
-        except OSError as error:
-            opened = False
-            message = f"ノートは作成済みです。VS Code で開けませんでした: {error}"
-        self.reply_json(201, {"path": path.relative_to(ROOT).as_posix(), "message": message, "opened": opened})
+        self.reply_json(201, {"path": path.relative_to(ROOT).as_posix(), "opened": True,
+                              "editorUrl": self.editor_url(path)})
 
 
 def main() -> None:
@@ -231,6 +297,11 @@ def main() -> None:
             return
         parser.exit(1, f"サーバーを起動できませんでした: {error}\n別のポートを --port 8766 で指定できます。\n")
     with server:
+        import link_note_copy
+        server.embedded = EmbeddedEditor(ROOT)
+        stop = threading.Event()
+        watcher = threading.Thread(target=link_note_copy.watch, args=(stop,), daemon=True)
+        watcher.start()
         print(f"Open http://127.0.0.1:{server.server_port}/  (Ctrl+C to stop)", flush=True)
         if args.open:
             timer = threading.Timer(0.2, open_browser, args=(server.server_port,))
@@ -240,6 +311,10 @@ def main() -> None:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            stop.set()
+            watcher.join()
+            server.embedded.close()
 
 
 if __name__ == "__main__":

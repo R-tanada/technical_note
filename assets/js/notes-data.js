@@ -1,6 +1,16 @@
 // update_catalog.py が生成します。直接編集しないでください。
 window.techNotes = [
   {
+    "title": "ddf",
+    "category": "g",
+    "date": "2026-12-24",
+    "description": "",
+    "tags": [],
+    "path": "notes/ddf/ddf.html",
+    "source": "notes/ddf/ddf.md",
+    "draft": true
+  },
+  {
     "title": "テスト",
     "category": "テスト",
     "date": "2026-12-22",

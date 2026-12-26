@@ -4,12 +4,16 @@ import json
 import os
 import re
 from pathlib import Path
-import subprocess
+import threading
 import sys
-import time
 from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parents[1]
+if __package__:
+    from .portable import workspace_root
+else:
+    from portable import workspace_root
+
+ROOT = workspace_root(__file__)
 SCRIPT = ROOT / "assets" / "js" / "note-code-copy.js"
 MARKER = "<!-- technical-note-copy -->"
 
@@ -65,16 +69,27 @@ def link_script(path: Path) -> None:
         html = link_table_settings(html, source.read_text(encoding="utf-8"))
     relative = Path(os.path.relpath(SCRIPT, path.parent)).as_posix()
     src = quote(relative, safe="/.")
-    tag = f'{MARKER}\n<script defer src="{src}"></script>\n'
-    index = html.lower().rfind("</body>")
-    path.write_text(html[:index] + tag + html[index:], encoding="utf-8")
+    path.write_text(decorate_export(html, src), encoding="utf-8")
     print(f"Updated {path}", flush=True)
 
 
-def note_files():
-    for directory in (ROOT / "notes", ROOT / "examples"):
+def decorate_export(html, src):
+    if "</body>" not in html.lower():
+        raise ValueError("HTML の変換に失敗しました。")
+    tag = f'{MARKER}\n<script defer src="{src}"></script>\n'
+    index = html.lower().rfind("</body>")
+    return html[:index] + tag + html[index:]
+
+
+def note_files(include_examples=True):
+    directories = [ROOT / "notes"]
+    if include_examples:
+        directories.append(ROOT / "examples")
+    for directory in directories:
         if directory.exists():
-            yield from directory.rglob("*.html")
+            for path in directory.rglob("*.html"):
+                if path.resolve() == path and (directory.name == "examples" or path.with_suffix(".md").is_file()):
+                    yield path
 
 
 def markdown_signature():
@@ -85,23 +100,26 @@ def markdown_signature():
             entries.append((path.relative_to(ROOT).as_posix(), stat.st_mtime_ns, stat.st_size, path.with_suffix(".html").is_file()))
         except FileNotFoundError:
             continue
+    for path in sorted((ROOT / "notes").rglob("*.html")):
+        if not path.with_suffix(".md").exists():
+            try:
+                stat = path.stat()
+                entries.append((path.relative_to(ROOT).as_posix(), stat.st_mtime_ns, stat.st_size, False))
+            except FileNotFoundError:
+                continue
     return tuple(entries)
 
 
 def refresh_catalog():
-    result = subprocess.run(
-        [sys.executable, "-X", "utf8", str(ROOT / "tools" / "update_catalog.py")],
-        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    if result.returncode:
-        print("Catalog update failed: " + result.stderr.strip(), flush=True)
+    if __package__:
+        from . import update_catalog
     else:
-        if result.stderr.strip():
-            print(result.stderr.strip(), flush=True)
-        print(result.stdout.strip(), flush=True)
+        import update_catalog
+    update_catalog.main()
 
 
-def watch():
+def watch(stop=None, *, include_examples=True):
+    stop = stop or threading.Event()
     previous = {}
     completed = {}
     pending_catalog = None
@@ -109,22 +127,26 @@ def watch():
     print(f"Watching MPE HTML exports and note metadata in {ROOT}", flush=True)
     print("Press Ctrl+C to stop.", flush=True)
     while True:
+        final = stop.is_set()
         signature = markdown_signature()
         # Wait for Markdown changes to settle before reading metadata.
-        if signature == pending_catalog and signature != handled_catalog:
-            refresh_catalog()
-            handled_catalog = signature
+        if final or (signature == pending_catalog and signature != handled_catalog):
+            try:
+                refresh_catalog()
+                handled_catalog = signature
+            except OSError as error:
+                print(f"Catalog update failed: {error}", flush=True)
         pending_catalog = signature
 
         present = set()
-        for path in note_files():
+        for path in note_files(include_examples):
             try:
                 stat = path.stat()
                 signature = (stat.st_mtime_ns, stat.st_size)
                 present.add(path)
                 if completed.get(path) == signature:
                     continue
-                if previous.get(path) != signature:
+                if not final and previous.get(path) != signature:
                     previous[path] = signature
                     continue
                 html = path.read_text(encoding="utf-8")
@@ -141,7 +163,9 @@ def watch():
         for path in set(previous) - present:
             previous.pop(path, None)
             completed.pop(path, None)
-        time.sleep(1)
+        if final:
+            return
+        stop.wait(1)
 
 
 if __name__ == "__main__":

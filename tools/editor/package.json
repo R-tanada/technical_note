@@ -1,0 +1,13 @@
+{
+  "name": "technical-notes-editor",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "crossnote": "0.9.51"
+  },
+  "devDependencies": {
+    "monaco-editor": "0.55.1",
+    "dompurify": "3.5.2",
+    "esbuild": "0.25.12"
+  }
+}
