@@ -8,3 +8,4 @@ __pycache__/
 /build/desktop/
 
 /tools/editor/node_modules/
+/.runtime/

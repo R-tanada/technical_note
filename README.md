@@ -4,27 +4,30 @@ Markdown を編集し、数式・画像・表をプレビューしながら HTML
 
 ## GitHub から別の PC に導入する
 
-**初回は PC ごとにビルドします。** 実行ファイルと実行環境を含む `app/` は Git 管理外です。元の PC からファイルを移す必要はありません。
+**Windows x64 では、ZIP を展開して `Setup.bat` を実行します。** Git、GitHub Desktop、Python、Node.js、VS Code の事前インストールは不要です。画面の表示には Microsoft Edge WebView2 Runtime が必要です。
 
-1. Windows x64 で GitHub Desktop の「Clone repository」または `git clone` を使ってリポジトリを取得し、使用するブランチに切り替えます。保存先は書き込み可能でパスが短い場所を選びます。
-2. Microsoft Edge WebView2 Runtime、Python 3.12 x64、Node.js 24 x64（npm を含む）を用意します。導入済みなら再インストールは不要です。VS Code は使いません。
-3. インターネットに接続し、プロジェクト直下の **`Build Technical Notes.bat`** をダブルクリックします。npm と pip で依存パッケージを取得し、専用の Python 仮想環境 `.venv-desktop/` とアプリ一式を自動で作成します。
-4. ビルドが完了したら **`app/Technical Notes.exe`** を起動します。必要に応じてタスクバーにピン留めします。通常の起動にはビルド用の Python や Node.js を使いません。
+1. ブラウザで GitHub のリポジトリを開き、使用するブランチを選んで「Code」→「Download ZIP」をクリックします。
+2. ZIP を右クリックし、「すべて展開」で書き込み可能な短いパス（例 `C:\Work\Notes`）に展開します。ZIP の中から直接実行しないでください。
+3. インターネットに接続し、展開したフォルダの **`Setup.bat`** をダブルクリックします。Python 3.12 と Node.js 24 をダウンロードし、SHA-256 の照合後に `.runtime/` に展開します。続いて npm と pip で依存パッケージを取得し、アプリをビルドします。システムの PATH は変更しません。
+4. 「Ready.」と表示されたら **`app/Technical Notes.exe`** を起動します。次回からは exe を直接開きます。
+
+失敗した場合は画面のエラーを確認します。アプリを閉じ、NuGet、nodejs.org、npm、PyPI への接続や PowerShell の実行が許可されている環境で再実行してください。再ビルド時もパッケージ取得のためインターネット接続が必要です。
 
 ### 日常の更新と再ビルド
 
-編集した PC でノートを保存し、Markdown、HTML、画像などの変更をまとめてコミットしてプッシュします。別の PC ではアプリを閉じ、同じブランチで GitHub Desktop の「Fetch origin」→「Pull origin」または `git pull` で更新します。
+アプリを閉じ、同じブランチの新しい ZIP を別の場所に展開して、更新されたファイルを既存フォルダに反映します。**別の PC で編集したノートや設定は上書き前にバックアップしてください。** ZIP には自動同期や変更の統合、削除の反映はありません。Git を使う場合は同じブランチで `git pull` します。
 
 | 取得した変更 | 起動前の作業 |
 |---|---|
 | ノート、画像、添付ファイル、外観・キー設定 | そのまま起動 |
 | `index.html`、`assets/` 内の CSS・JavaScript | そのまま起動 |
-| `tools/` 内の Python、`tools/editor/` の変換処理や依存ライブラリ、`tools/image-width/` の組み込みスクリプト | `Build Technical Notes.bat` を再実行 |
+| `tools/` 内の Python、`tools/editor/` の変換処理や依存ライブラリ、`tools/image-width/` の組み込みスクリプト | `Setup.bat` を再実行 |
 
 ### フォルダ構成
 
 ```text
 technical_note/
+├─ .runtime/        自動セットアップ用の Python・Node.js（Git 管理外）
 ├─ app/
 │  ├─ Technical Notes.exe
 │  ├─ _internal/    Python と画面表示用ライブラリ
@@ -142,7 +145,7 @@ Markdown の変換処理は編集時に起動し、変換が5分間ないと停�
 
 Markdown はひな形の title、category、date が必要です。単体 HTML は原本を変更せず、アプリでは隔離したフレームで表示します。フォーム送信や一部のスクリプトは制限されます。起動時と実行中に変更を検知し、ホームの一覧を更新します。
 
-## 開発用の再ビルド
+## 開発用の手動ビルド（任意）
 
 アプリを閉じ、Python 3.12 x64 と Node.js 24 x64（npm を含む）を用意して `Build Technical Notes.bat` を実行します。npm と pip のパッケージ取得が必要です。Python 側だけを変更し、既に開発用仮想環境と `app/runtime/` がある場合は `.venv-desktop\Scripts\python.exe tools\build_desktop.py` で更新できます。生成された `app/` はコミット不要です。
 
