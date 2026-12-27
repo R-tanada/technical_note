@@ -7,29 +7,21 @@
   <title>技術ノート</title>
   <link rel="stylesheet" href="assets/css/top.css">
   <script src="assets/js/notes-data.js" defer></script>
+  <script src="assets/js/note-navigation.js" defer></script>
   <script src="assets/js/app.js" defer></script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="index.html" aria-label="技術ノート ホーム"><span class="brand-mark">技</span><span>技術ノート</span></a>
-    </div>
-  </header>
-
   <main class="page-shell">
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 2.75h8l5 5V21.25H6z"></path>
-          <path d="M14 2.75v5h5M9 12h7M9 16h7"></path>
-        </svg>
-        <span>技術ノート</span>
-      </h1>
+      <h1 id="page-title">技術ノート</h1>
+      <button id="new-note" type="button">＋ 新規ノート</button>
     </section>
 
     <section class="toolbar" aria-label="ノートを探す">
       <label class="search-box" for="note-search">
-        <span class="search-icon" aria-hidden="true">⌕</span>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/>
+        </svg>
         <input id="note-search" type="search" placeholder="タイトル・内容・タグで検索" autocomplete="off">
         <kbd>/</kbd>
       </label>
@@ -40,11 +32,12 @@
 
     <section class="notes-section" aria-labelledby="notes-heading">
       <div class="section-heading">
-        <div><h2 id="notes-heading">ノート一覧</h2></div>
-        <div class="section-actions">
-          <p class="result-count" id="result-count" aria-live="polite"></p>
-          <button id="new-note" type="button">新規ノート</button>
-        </div>
+        <h2 id="notes-heading">ノート一覧</h2>
+        <p id="result-count" aria-live="polite"></p>
+        <select id="note-sort" aria-label="並び順">
+          <option value="date">更新日順</option>
+          <option value="title">タイトル順</option>
+        </select>
       </div>
       <div class="note-grid" id="note-list"></div>
       <div class="empty-state" id="empty-state" hidden>
@@ -56,7 +49,6 @@
 
   </main>
 
-  <footer class="site-footer"><p>技術ノート</p></footer>
   <dialog id="note-dialog" aria-labelledby="create-title">
     <form id="new-note-form">
       <h2 id="create-title">新規ノート</h2>

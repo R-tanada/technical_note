@@ -4,6 +4,7 @@
 const noteTemplates = [
  ['table','表を挿入','table'],
  ['link','リンク','[${1:表示名}](${2:https://})$0'],
+ ['linkHtml','HTMLリンク','<a href="${1:https://}">${2:表示名}</a>$0'],
  ['image','画像','![${1:代替テキスト}]($2)$0'],
  ['code','インラインコード','\x60${1:code}\x60$0'],
  ['codeblock','コードブロック','\x60\x60\x60${1:python}\n$2\n\x60\x60\x60\n$0'],

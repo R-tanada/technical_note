@@ -4,7 +4,6 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import portable
@@ -27,26 +26,28 @@ class PortableTests(unittest.TestCase):
             self.config.write_text(json.dumps({"math": value}))
             self.assertIsNone(portable.shortcuts(self.root))
 
-    def test_workspace_upgrade(self):
-        root = self.root
-        (root / "engine.id").write_text("sample")
-        (root / "engine-sample").mkdir()
-        with zipfile.ZipFile(root / "web.zip", "w") as bundle:
-            bundle.writestr("index.html", "bundled")
-            bundle.writestr("assets/site.css", "white")
-        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "_MEIPASS", str(root), create=True):
-            portable.prepare(root, root)
-            (root / "assets/site.css").write_text("custom")
-            self.config.write_text("{}")
-            page = root / "index.html"
-            page.write_text("old")
-            portable.prepare(root, root)
-            self.assertEqual(page.read_text(), "bundled")
-            self.assertEqual((root / "assets/site.css").read_text(), "custom")
-            self.assertEqual(self.config.read_text(), "{}")
-            (root / "tools").mkdir()
-            (root / "tools/build_desktop.py").touch()
-            page.write_text("development")
-            portable.prepare(root, root)
-            self.assertEqual(page.read_text(), "development")
+    def test_executable_uses_parent_project(self):
+        exe = self.root / "日本語の フォルダ/app/Technical Notes.exe"
+        exe.parent.mkdir(parents=True)
+        exe.touch()
+        with patch.object(sys, "frozen", True, create=True), patch.object(sys, "executable", str(exe)):
+            self.assertEqual(portable.workspace_root(__file__), exe.parents[1].resolve())
 
+    def test_source_uses_project(self):
+        self.assertEqual(portable.workspace_root(__file__), Path(__file__).resolve().parents[1])
+
+    def test_preferences_round_trip_and_rejected_changes(self):
+        state = portable.preferences(self.root, {"action": "load"})
+        theme = dict(state["theme"], size=19, color="#08796F", face="Meiryo")
+        keys = dict(state["keys"], math="Ctrl+Q", red="")
+        request = dict(action="save", theme=theme, keys=keys)
+        portable.preferences(self.root, request)
+        self.assertEqual(portable.theme(self.root), theme)
+        self.assertEqual(portable.shortcuts(self.root), keys)
+        for invalid in (dict(theme=dict(theme, width="url(x)")),
+                        dict(keys=dict(keys, math="Ctrl+S")),
+                        dict(keys=dict(keys, math="Ctrl+P"))):
+            with self.assertRaises(ValueError):
+                portable.preferences(self.root, {**request, **invalid})
+            self.assertEqual(portable.theme(self.root), theme)
+            self.assertEqual(portable.shortcuts(self.root), keys)

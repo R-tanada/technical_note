@@ -14,6 +14,7 @@ import re
 from uuid import uuid4
 import update_catalog
 import annotations_api
+import portable
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -209,7 +210,7 @@ class NoteHandler(SimpleHTTPRequestHandler):
         embedded = getattr(self.server, "embedded", None)
         editing = embedded and self.path == "/api/editor"
         annotation = self.path in ("/api/annotation/load", "/api/annotation/save")
-        if not self.valid_host() or not (editing or annotation or self.path in ("/api/notes", "/api/open-note", "/api/open-file", "/api/trash-note")):
+        if not self.valid_host() or not (editing or annotation or self.path in ("/api/settings", "/api/notes", "/api/open-note", "/api/open-file", "/api/trash-note")):
             self.reply_json(404, {"error": "Not found"})
             return
         # Browser requests must come from this local page. No CORS is enabled.
@@ -225,6 +226,9 @@ class NoteHandler(SimpleHTTPRequestHandler):
             if not 0 < size <= limit:
                 raise ValueError("入力サイズが不正です。")
             data = json.loads(self.rfile.read(size))
+            if self.path == "/api/settings":
+                self.reply_json(200, portable.preferences(ROOT, data))
+                return
             if editing:
                 self.reply_json(200, embedded.handle(data))
                 return

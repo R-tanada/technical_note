@@ -6,24 +6,45 @@ const searchInput = document.querySelector("#note-search");
 const filters = document.querySelector("#category-filters");
 const resultCount = document.querySelector("#result-count");
 const emptyState = document.querySelector("#empty-state");
-let activeCategory = "all";
+const sortBy = document.querySelector("#note-sort");
+let activeCategory = null;
+let draftsOnly = false;
 
 function renderCategories() {
-  filters.querySelectorAll('button:not([data-category="all"])').forEach(button=>button.remove());
   const categories = new Set(notes.map(note=>note.category));
-  if (!categories.has(activeCategory)) activeCategory = "all";
-  filters.firstElementChild.classList.toggle("is-active",activeCategory === "all");
-  filters.firstElementChild.setAttribute("aria-pressed",String(activeCategory === "all"));
+  if (!categories.has(activeCategory)) activeCategory = null;
+  const hasDrafts = notes.some(note=>note.draft);
+  if (!hasDrafts) draftsOnly = false;
+  filters.replaceChildren(filters.firstElementChild);
   for (const category of categories) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "filter-button";
     button.dataset.category = category;
-    button.setAttribute("aria-pressed", String(activeCategory === category));
-    button.classList.toggle("is-active",activeCategory === category);
     button.textContent = category;
     filters.append(button);
   }
+  if (hasDrafts) {
+    const draft = document.createElement("button");
+    draft.type = "button";
+    draft.className = "filter-button";
+    draft.dataset.drafts = "";
+    draft.textContent = "下書き";
+    filters.append(draft);
+  }
+  updateFilters();
+}
+
+function updateFilters() {
+  for (const button of filters.children) {
+    const active = draftsOnly ? button.hasAttribute("data-drafts")
+      : activeCategory === null ? button === filters.firstElementChild
+      : button !== filters.firstElementChild && button.dataset.category === activeCategory;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+  document.querySelector("#notes-heading").textContent =
+    draftsOnly ? "下書き" : activeCategory ?? "ノート一覧";
 }
 renderCategories();
 
@@ -34,7 +55,7 @@ function formatDate(date) {
 
 async function openNote(note, button) {
   if (location.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(location.hostname)) {
-    alert("Open Technical Notes.bat からトップを開いてください。");
+    alert("app フォルダの Technical Notes.exe を起動してください。");
     return;
   }
   button.disabled = true;
@@ -72,12 +93,7 @@ trashSubmit.onclick = async () => {
     if (!response.ok) throw Error(result.error);
     notes.splice(notes.indexOf(note), 1);
     trashDialog.close();
-    if (!notes.some(item => item.category === note.category)) {
-      for (const button of filters.querySelectorAll("button")) {
-        if (button.dataset.category === note.category && button.dataset.category !== "all") button.remove();
-      }
-      if (activeCategory === note.category) filters.firstElementChild.click();
-    }
+    renderCategories();
     renderNotes();
     if (result.warning) alert(result.warning);
   } catch (error) {
@@ -126,9 +142,9 @@ function noteOptions(note) {
 function renderNotes() {
   const query = searchInput.value.trim().toLocaleLowerCase("ja");
   const visibleNotes = notes
-    .filter((note) => activeCategory === "all" || note.category === activeCategory)
+    .filter((note) => draftsOnly ? note.draft : activeCategory === null || note.category === activeCategory)
     .filter((note) => (note.title + " " + note.description + " " + note.category + " " + note.tags.join(" ")).toLocaleLowerCase("ja").includes(query))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => sortBy.value === "title" ? a.title.localeCompare(b.title, "ja") : b.date.localeCompare(a.date));
 
   list.replaceChildren();
   for (const note of visibleNotes) {
@@ -144,8 +160,10 @@ function renderNotes() {
       card.setAttribute("aria-label", note.title + "を開く");
     }
 
-    const top = document.createElement("div");
-    top.className = "card-topline";
+    const icon = document.createElement("span");
+    icon.className = "note-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg width="20" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2H14L20 8V22H4ZM14 2V8H20M8 12H16M8 16H14"/></svg>';
     const category = document.createElement("span");
     category.className = "category-label";
     category.textContent = note.category;
@@ -153,7 +171,7 @@ function renderNotes() {
     date.className = "note-date";
     date.dateTime = note.date;
     date.textContent = formatDate(note.date);
-    top.append(category, date);
+
 
     const title = document.createElement("h3");
     title.className = "card-title";
@@ -161,17 +179,21 @@ function renderNotes() {
     const description = document.createElement("p");
     description.className = "card-description";
     description.textContent = note.description;
-    const footer = document.createElement("div");
-    footer.className = "card-footer";
-    const tags = document.createElement("span");
-    tags.className = "tag-list";
-    tags.textContent = note.tags.map((tag) => "#" + tag).join("  ");
-    const action = document.createElement("span");
-    action.className = note.draft ? "draft-label" : "card-arrow";
-    action.textContent = note.draft ? "下書き・編集する" : "→";
-    if (!note.draft) action.setAttribute("aria-hidden", "true");
-    footer.append(tags, action);
-    card.append(top, title, description, footer);
+    const text = document.createElement("div");
+    text.className = "note-text";
+    if (note.draft) {
+      const badge = document.createElement("span");
+      badge.className = "draft-label";
+      badge.textContent = "下書き";
+      title.append(badge);
+    }
+    text.append(title, description);
+    if (note.tags.length) {
+      const tags = document.createElement("small");
+      tags.textContent = note.tags.map(tag => "#" + tag).join("　");
+      text.append(tags);
+    }
+    card.append(icon, text, category, date);
     const row = document.createElement("div");
     row.className = "note-row";
     row.append(card);
@@ -183,17 +205,15 @@ function renderNotes() {
 }
 
 filters.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-category]");
+  const button = event.target.closest("button");
   if (!button) return;
-  activeCategory = button.dataset.category;
-  filters.querySelectorAll("button").forEach((item) => {
-    const isActive = item === button;
-    item.classList.toggle("is-active", isActive);
-    item.setAttribute("aria-pressed", String(isActive));
-  });
+  draftsOnly = button.hasAttribute("data-drafts");
+  activeCategory = button === filters.firstElementChild ? null : button.dataset.category ?? null;
+  updateFilters();
   renderNotes();
 });
 
+sortBy.addEventListener("change", renderNotes);
 searchInput.addEventListener("input", renderNotes);
 document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
@@ -221,6 +241,7 @@ if (location.protocol === "http:" && ["127.0.0.1","localhost"].includes(location
       version = data.version;
       if (!data.notes || JSON.stringify(notes) === JSON.stringify(data.notes)) return;
       notes.splice(0,notes.length,...data.notes);
+      window.dispatchEvent(new Event("note-catalog-updated"));
       renderCategories();
       renderNotes();
     } catch { /* The local server may be restarting. */ }

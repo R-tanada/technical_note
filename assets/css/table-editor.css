@@ -1,3 +1,20 @@
+.note-table-grip {
+  position: fixed;
+  z-index: 2147483646;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.note-table-grip:hover::before, .note-table-grip.active::before {
+  content: "";
+  position: absolute;
+  inset: 0 4px;
+  background: var(--note-accent,#315eac);
+  box-shadow: 0 0 0 1px #ffffff80;
+}
+@media print { .note-table-grip { display: none !important; } }
 .markdown-preview table.note-editable :is(th,td):hover {
   cursor:text; outline:2px solid #4384af; outline-offset:-2px;
 }

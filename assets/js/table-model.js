@@ -66,10 +66,45 @@
     return result;
   }
 
+  function resizeColumn(widths, index, delta, limit) {
+    const result = widths.slice();
+    const free = Math.max(0, limit - widths.reduce((a,b)=>a+b,0));
+    const current = widths[index];
+    result[index] = Math.max(Math.min(52,current), current + Math.min(Math.round(delta),free));
+    return result;
+  }
+
+  // Round cumulative positions to keep the total exact even with fractional columns.
+  function distribute(widths,total) {
+    const sum = widths.reduce((a,b)=>a+b,0);
+    let offset = 0, edge = 0;
+    return widths.map(width => {
+      offset += width;
+      const next = Math.round(total * offset / sum);
+      const size = next - edge;
+      edge = next;
+      return size;
+    });
+  }
+
   function patch(text, req) {
     const t = tables(text)[req.index];
     if (!t || t.raw.replace(/\r\n/g,'\n') !== req.original || !Number.isInteger(req.index)) {
       throw Error('表が変更されました。プレビューから開き直してください。');
+    }
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    if (Array.isArray(req.resizeWidths)) {
+      const widths = req.resizeWidths;
+      if (widths.length && (widths.length !== t.align.length ||
+          widths.some(w => !Number.isInteger(w) || w < 1 || w > 10000))) {
+        throw Error('列幅を確認してください。');
+      }
+      // Change only the metadata, leaving Markdown spacing and cell contents intact.
+      const meta = t.raw.match(/^[ \t]*<!--\s*table-config:.*?-->[ \t]*\r?\n/);
+      const settings = {...t.settings, widths};
+      const keep = widths.length || settings.heights.some(Boolean) || Object.keys(settings.styles).length;
+      return {start:t.start, end:t.start+(meta?.[0].length || 0),
+        value:keep ? '<!-- table-config: '+JSON.stringify(settings)+' -->'+eol : ''};
     }
     const {rows, align} = req;
     if (!Array.isArray(align) || !align.length || !align.every(a => typeof a === 'string' && /^:?-+:?$/.test(a))
@@ -83,9 +118,9 @@
     if (settings.widths.some(Boolean) || settings.heights.some(Boolean) || Object.keys(settings.styles).length) {
       lines.unshift('<!-- table-config: ' + JSON.stringify(settings) + ' -->');
     }
-    return {start:t.start, end:t.end, value:lines.join(text.includes('\r\n') ? '\r\n' : '\n')};
+    return {start:t.start, end:t.end, value:lines.join(eol)};
   }
-  const model = {tables, patch, config};
+  const model = {tables, patch, config, resizeColumn, distribute};
   if (typeof module === 'object' && module.exports) module.exports = model;
   else window.noteTableModel = model;
 })();

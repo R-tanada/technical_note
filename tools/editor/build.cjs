@@ -47,7 +47,9 @@ for(const [key,entry] of Object.entries(deps)){
   if(entry.optional && !fs.existsSync(source)) continue;
   if(JSON.parse(fs.readFileSync(path.join(source,'package.json'))).version!==entry.version)
     throw Error('Run npm ci for '+key);
-  fs.cpSync(source,path.join(runtime,key),{recursive:true,filter:p=>path.basename(p)!=='node_modules'});
+  fs.cpSync(source,path.join(runtime,key),{recursive:true,filter:p=>
+    path.basename(p)!=='node_modules' && p!==path.join(source,'test') &&
+    p!==path.join(source,'tests') && !/\.(map|d\.ts|d\.mts|tsbuildinfo)$/.test(p)});
 }
 fs.copyFileSync(process.execPath,path.join(runtime,'node.exe'));
 fs.copyFileSync(path.join(__dirname,'render.cjs'),path.join(runtime,'render.cjs'));

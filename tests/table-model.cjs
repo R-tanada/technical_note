@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const {tables, patch, config} = require('../assets/js/table-model');
+const {tables, patch, config, resizeColumn, distribute} = require('../assets/js/table-model');
 
 const input = '| 項目 | 値 |\r\n| :--- | ---: |\r\n| $P=VI$ | a\\|b |';
 const before = '~~~\r\n' + input + '\r\n~~~\r\n\r\n' + input + '\r\n\r\n';
@@ -13,6 +13,23 @@ const req = {
   settings:{widths:[120,210], heights:[null,45], styles:{B2:'font-weight: bold;'}}
 };
 const edit = patch(text, req);
+assert.deepEqual(resizeColumn([100,100,100],0,50,400),[150,100,100]);
+assert.deepEqual(resizeColumn([100,100,100],1,80,330),[100,130,100]);
+assert.deepEqual(resizeColumn([100,100,100],0,30,300),[100,100,100]);
+assert.deepEqual(resizeColumn([100,100,100],2,-90,300),[100,100,52]);
+assert.deepEqual(distribute([120,210],220),[80,140]);
+assert.deepEqual(distribute([1,1,1],301),[100,101,100]);
+function resize(markdown, index, resizeWidths) {
+  const original = tables(markdown)[index].raw.replace(/\r\n/g,'\n');
+  const change = patch(markdown,{index,original,resizeWidths});
+  return markdown.slice(0,change.start)+change.value+markdown.slice(change.end);
+}
+const narrower = resize(text,1,[100,110]);
+assert.deepEqual(tables(narrower)[1].settings.widths,[100,110]);
+assert.equal(resize(narrower,1,[]),text);
+assert.throws(()=>resize(text,1,[100]));
+const reset = tables(resize(edit.value,0,[]))[0];
+assert.deepEqual(reset.settings,{...req.settings,widths:[]});
 assert.equal(text.slice(0,edit.start), before);
 assert.equal(text.slice(edit.end), '\r\n\r\n本文');
 const updated = tables(edit.value)[0];

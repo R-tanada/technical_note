@@ -55,7 +55,8 @@ class EmbeddedEditorTests(unittest.TestCase):
         image = ("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC"
                  "AAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
         result = self.editor.handle(dict(self.data, action="paste", image=image))
-        return self.md.with_name(result["name"])
+        self.assertRegex(result["name"], r"^images/image-[a-f0-9]{12}\.png$")
+        return self.md.parent / result["name"]
 
     def test_paste_and_rename_before_first_save(self):
         image = self.paste()
@@ -64,7 +65,7 @@ class EmbeddedEditorTests(unittest.TestCase):
         name = image.relative_to(self.editor.root).as_posix()
         loaded = annotations_api.handle(self.editor.root, {"path": name}, False)
         fields = dict(path=name, name="画面", references=loaded["references"], version=loaded["version"])
-        text = f"# New\n\n![alt]({image.name}){{width=250px}}\n\n図: Test\n"
+        text = f"# New\n\n![alt](images/{image.name}){{width=250px}}\n\n図: Test\n"
         result = self.editor.handle(dict(self.data, action="rename", text=text, fields=fields))
         self.assertFalse(image.exists())
         self.assertTrue(image.with_name("画面.png").is_file())
@@ -75,7 +76,7 @@ class EmbeddedEditorTests(unittest.TestCase):
 
     def test_rename_keeps_unsaved_edits_out_of_disk_copy(self):
         image = self.paste()
-        first = f"# Old\n\n![]({image.name})\n"
+        first = f"# Old\n\n![](images/{image.name})\n"
         saved = self.editor.handle(dict(self.data, text=first))
         name = image.relative_to(self.editor.root).as_posix()
         loaded = annotations_api.handle(self.editor.root, {"path": name}, False)

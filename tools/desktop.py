@@ -17,7 +17,7 @@ import webbrowser
 import link_note_copy
 import note_server
 from embedded_editor import EmbeddedEditor
-import portable
+from portable import DEFAULTS
 
 def write_json(path, data):
     temp = path.with_suffix(".tmp")
@@ -138,11 +138,8 @@ def shell(server):
 
 
 def run():
-    if getattr(sys, "frozen", False) and (ROOT / "index.html").exists() and not (ROOT / "assets/js/app.js").exists():
-        message("別の index.html があるため起動を中止しました。専用の空フォルダに exe を置いてください。", 0x30)
-        return
-    runtime = portable.prepare(ROOT, STATE)
-    required = (
+    runtime = ROOT / "app/runtime"
+    required = ("index.html", "assets/js/app.js", "assets/js/note-code-copy.js",
                 "assets/editor/index.html", "assets/editor/editor.js", "assets/editor/assist.js",
                 "assets/editor/editor.css", "templates/note-template.md")
     missing = [name for name in required if not (ROOT / name).is_file()]
@@ -152,6 +149,9 @@ def run():
     if missing:
         message("編集用ファイルが見つかりません。フォルダのコピーを確認してください。\n" + "\n".join(missing), 0x10)
         return
+    config = ROOT / "shortcuts.json"
+    if not config.exists():
+        write_json(config, DEFAULTS)
     (ROOT / "notes").mkdir(exist_ok=True)
     try:
         server = note_server.LocalServer(("127.0.0.1",PORT),note_server.NoteHandler)
@@ -160,11 +160,10 @@ def run():
         return
     with server:
         server.embedded = EmbeddedEditor(ROOT)
-        server.embedded.runtime = runtime
         stop = threading.Event()
         note_server.update_catalog.main()
         http = threading.Thread(target=server.serve_forever,args=(.15,),daemon=True)
-        watch = threading.Thread(target=link_note_copy.watch,args=(stop,),kwargs={"include_examples": False},daemon=True)
+        watch = threading.Thread(target=link_note_copy.watch,args=(stop,),daemon=True)
         http.start()
         watch.start()
         try:

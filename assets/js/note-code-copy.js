@@ -104,37 +104,11 @@
         || !location.pathname.startsWith('/notes/') || !location.pathname.endsWith('.html')) return;
     const article = document.querySelector('.markdown-preview');
     if (!article) return;
-    const back = document.createElement('p');
-    back.className = 'note-back';
-    const link = document.createElement('a');
-    link.href = '/index.html';
-    link.textContent = '← 技術ノート一覧へ';
-    back.append(link);
-    article.prepend(back);
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'note-edit';
-    button.title = '編集';
-    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg>編集';
-    button.onclick = async () => {
-      button.disabled = true;
-      try {
-        const source = decodeURIComponent(location.pathname.slice(1, -5)) + '.md';
-        const response = await fetch('/api/open-note', {
-          method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({source})
-        });
-        if (!response.ok) throw Error((await response.json()).error);
-        const result = await response.json();
-        if (result.editorUrl) return location.assign(result.editorUrl);
-      } catch (error) {
-        alert('ノートを開けませんでした。 ' + error.message);
-      } finally {
-        button.disabled = false;
-      }
-    };
+    const navigation = document.createElement('script');
+    navigation.src = '/assets/js/note-navigation.js';
+    document.head.append(navigation);
     window.addEventListener('keydown', event => {
+      if (document.getElementById('note-preferences')?.shadowRoot.querySelector('dialog[open]')) return;
       if (event.ctrlKey && !event.altKey && !event.shiftKey &&
           (event.code === 'KeyP' || event.key?.toLowerCase() === 'p')) {
         event.preventDefault();
@@ -142,13 +116,6 @@
         if (!event.repeat) window.print();
       }
     }, true);
-    const heading = article.querySelector('h1');
-    if (heading) {
-      const row = document.createElement('div');
-      row.className = 'note-heading';
-      heading.before(row);
-      row.append(heading, button);
-    } else back.after(button);
   }
 
   function installImageResize(imagePath, edit) {
@@ -165,7 +132,17 @@
     label.className = 'note-resize';
     label.style.cssText = 'display:none;position:fixed;z-index:2147483647;pointer-events:none;' +
       'padding:3px 7px;border-radius:5px;color:white;background:#173c58;font:13px/18px sans-serif';
-    document.body.append(handle, label);
+    const border = document.createElement('button');
+    border.type = 'button';
+    border.className = 'note-border-toggle';
+    border.hidden = true;
+    border.onclick = () => {
+      if (!img?.isConnected) return hide();
+      try { embedded.apply('border', destination()); }
+      catch (error) { embedded.error(error.message); }
+      hide();
+    };
+    document.body.append(handle, label, border);
     let img, drag, lastTap;
     function position() {
       const rect = img.getBoundingClientRect();
@@ -175,12 +152,20 @@
       label.style.right = innerWidth - right + 26 + 'px';
       label.style.top = rect.bottom - 24 + 'px';
       handle.style.display = 'block';
+      const on = img.dataset.noteBorder === '1';
+      border.setAttribute('aria-pressed', String(on));
+      border.title = on ? '枠線を外す' : '枠線を付ける';
+      border.textContent = rect.width < 110 ? (on ? '☑' : '□') : (on ? '✓ 枠線' : '□ 枠線');
+      border.style.left = Math.max(2,rect.left + 5) + 'px';
+      border.style.top = Math.max(2,rect.bottom - 34) + 'px';
+      border.hidden = !!drag;
     }
     function hide() {
+      border.hidden = true;
       if (!drag) handle.style.display = 'none';
     }
     document.addEventListener('pointerover', event => {
-      if (drag || event.target === handle || event.target === edit) return;
+      if (drag || event.target === handle || event.target === edit || event.target === border) return;
       hide();
       const target = event.target.closest('.markdown-preview img[src]');
       if (!target || !imagePath(target) || !target.naturalWidth) return;
@@ -207,6 +192,7 @@
     handle.onmousedown = event => event.preventDefault();
     handle.onpointerdown = event => {
       if (event.button !== 0 || drag) return;
+      border.hidden = true;
       event.stopPropagation();
       handle.setPointerCapture(event.pointerId);
       const rect = img.getBoundingClientRect();
@@ -295,6 +281,18 @@
         embedded.image(edit.dataset.path);
       };
   }
+  function setTableWidths(table, widths) {
+    const cells = table.rows[0]?.cells;
+    if (!cells || cells.length !== widths.length) return;
+    const sizes = widths.map(n => Number.isInteger(n) && n > 0 && n <= 10000 ? n : 52);
+    const total = sizes.reduce((a,b) => a+b,0);
+    // Keep the preferred pixel width, shrinking proportionally in a narrower viewport.
+    table.style.tableLayout = 'fixed';
+    table.style.width = 'min(100%, ' + (total + 1) + 'px)';
+    sizes.forEach((size,i) => { cells[i].style.width = (100 * size / total) + '%'; });
+  }
+  if (embedded) window.setNoteTableWidths = setTableWidths;
+
   function formatTables(root = document) {
     for (const table of root.querySelectorAll('table[data-note-table]')) {
       if (table.dataset.noteSized === table.dataset.noteTable) continue;
@@ -303,21 +301,10 @@
       if (!settings) continue;
       table.dataset.noteSized = table.dataset.noteTable;
       const px = n => Number.isInteger(n) && n > 0 && n <= 10000 ? n + 'px' : '';
-      if (settings.widths?.some?.(px)) {
-        table.style.width = 'max-content';
-        table.style.maxWidth = '100%';
-        table.style.display = 'block';
-        table.style.overflowX = 'auto';
-      }
+      if (Array.isArray(settings.widths) && settings.widths.some(px)) setTableWidths(table, settings.widths);
       Array.from(table.rows).forEach((row, y) => {
         row.style.height = px(settings.heights?.[y]);
         Array.from(row.cells).forEach((cell, x) => {
-          const width = px(settings.widths?.[x]);
-          if (width) {
-            cell.style.boxSizing = 'border-box';
-            cell.style.minWidth = cell.style.maxWidth = cell.style.width = width;
-            cell.style.overflowWrap = 'anywhere';
-          }
           let key = '';
           for (let i = x + 1; i; i = Math.floor((i - 1) / 26)) key = String.fromCharCode(65 + (i-1)%26) + key;
           for (const rule of String(settings.styles?.[key + (y+1)] || '').split(';')) {

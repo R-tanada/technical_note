@@ -168,9 +168,13 @@ class EmbeddedEditor:
                 png = base64.b64decode(image[len(annotations_api.PREFIX):], validate=True)
                 if not png.startswith(b"\x89PNG\r\n\x1a\n") or not png.endswith(b"IEND\xaeB\x60\x82"):
                     raise ValueError("PNG 画像を読み込めません。")
-                target = path.with_name("image-" + uuid4().hex[:12] + ".png")
+                folder = path.parent / "images"
+                if folder.resolve() != folder:
+                    raise ValueError("画像の保存先が不正です。")
+                folder.mkdir(exist_ok=True)
+                target = folder / ("image-" + uuid4().hex[:12] + ".png")
                 image_rename.create(target, png)
-                return {"name": target.name}
+                return {"name": target.relative_to(path.parent).as_posix()}
             text = data.get("text")
             if action == "rename" and isinstance(text, str):
                 if data.get("revision") != revision(raw):

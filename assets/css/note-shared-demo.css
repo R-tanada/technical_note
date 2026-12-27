@@ -6,23 +6,22 @@ html body[for="html-export"],
 }
 
 .markdown-preview.markdown-preview {
-  --note-ink: #132e4b;
-  --note-blue: #1264ba;
-  --note-line: #c9d8e7;
-  --note-soft: #ebf4ff;
-  --note-stripe: #f2f7fd;
+  --note-ink: #222;
+  --note-blue: var(--note-text,#315eac);
+  --note-line: #dedede;
+  --note-soft: color-mix(in srgb,var(--note-accent,#315eac) 6%,white);
+  --note-stripe: #fafafa;
   --note-padding: 46px 38px 64px;
-  color: #202f40;
-  font: 16px/1.95 "Yu Gothic Medium", "Hiragino Sans", Meiryo, system-ui, sans-serif;
+  color: #242424;
+  font: var(--note-size,16px)/1.95 var(--note-face,"BIZ UDPGothic","BIZ UDPゴシック",Meiryo,sans-serif);
   overflow-wrap: anywhere;
-  counter-reset: section;
 }
 
 .markdown-preview.markdown-preview,
 html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sidebar-toc]) .markdown-preview {
   box-sizing: border-box;
   width: 100%;
-  max-width: 846px;
+  max-width: var(--note-max,1080px);
   margin: 0 auto;
   padding: var(--note-padding);
 }
@@ -44,7 +43,7 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
   font-weight: 700;
 }
 .markdown-preview.markdown-preview h1 {
-  font-size: clamp(26px,4vw,36px);
+  font-size: 2.125em;
   letter-spacing: .018em;
   line-height: 1.38;
   margin: 15px 0 20px;
@@ -53,31 +52,18 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
 .markdown-preview .note-heading {
   padding-bottom: 17px;
   border: 0;
-  background: linear-gradient(to right, var(--note-blue) 0 18%, #c4d5e6 18%) left bottom/100% 4px no-repeat;
+  background: linear-gradient(to right, var(--note-accent,#315eac) 0 18%, #dadada 18%) left bottom/100% 3px no-repeat;
 }
 .markdown-preview.markdown-preview h2 {
-  counter-increment: section;
-  font-size: 24px;
-  position: relative;
-  padding: 0 0 10px 58px;
+  font-size: 1.44em;
+  padding: 0 0 8px;
   border-left: 0;
-  border-bottom: 3px solid var(--note-line);
-}
-.markdown-preview.markdown-preview h2::before {
-  content: counter(section, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: 0 11px 0 0;
-  font: 700 26px/1.3 system-ui, sans-serif;
-  color: var(--note-blue);
-  border-right: 2px solid #bad0e7;
+  border-bottom: 1px solid #aaa;
 }
 .markdown-preview.markdown-preview h3 {
-  font-size: 20px;
-  padding: 7px 13px;
-  border-left: 5px solid var(--note-blue);
-  background: var(--note-soft);
+  font-size: 1.125em;
+  padding-left: 10px;
+  border-left: 3px solid var(--note-blue);
 }
 .markdown-preview.markdown-preview h4 { font-size: 18px; }
 .markdown-preview.markdown-preview h4::before {
@@ -117,20 +103,18 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
 .markdown-preview.markdown-preview blockquote:not(blockquote blockquote) {
   margin: 24px 0 30px;
   color: inherit;
-  background: #fff6d9;
-  border-left: 4px solid #e7a61b;
-  border-radius: 0 8px 8px 0;
+  background: var(--note-warm,#fff8ed);
+  border-left: 3px solid var(--note-point,#b86a19);
+  border-radius: 0;
   padding: 16px 22px;
-  font-size: 15px;
+  font-size: .94em;
 }
 .markdown-preview.markdown-preview blockquote:not(blockquote blockquote)::before {
-  content: "ひとくちメモ";
+  content: "POINT";
   display: block;
-  padding-left: 29px;
-  font-weight: bold;
-  letter-spacing: .045em;
-  color: #79480a;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%2379480a' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='M9 17c0-5-4-4-4-9a7 7 0 0 1 14 0c0 5-4 4-4 9zM10 20h4m-3 3h2M12 16v-5m-2-2 2 2 2-2'/%3E%3C/svg%3E") left center/21px no-repeat;
+  font: 700 12px/1.7 "Segoe UI", sans-serif;
+  letter-spacing: .1em;
+  color: var(--note-point,#b86a19);
 }
 .markdown-preview.markdown-preview blockquote > p { margin: 4px 0 0; }
 
@@ -138,33 +122,33 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
 .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) {
   display: table;
   border-collapse: collapse;
-  width: 100%;
+  width: auto;
   max-width: 100%;
-  overflow-x: auto;
-  font-size: 15px;
+  font-size: .875em;
   font-variant-numeric: tabular-nums;
   margin: 22px 0;
 }
-/* Retain horizontal scrolling for wide tables and saved column widths. */
-.markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet):has(tr > :nth-child(8)) {
-  display: block;
-  overflow-wrap: normal;
-}
-@media (max-width: 620px) {
-  .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet):has(tr > :nth-child(5)) {
-    display: block;
-    overflow-wrap: normal;
-  }
-}
 .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) :is(td,th) {
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
   padding: 10px 16px;
   border: 1px solid var(--note-line);
 }
+.markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet):has(tr > :nth-child(5)) :is(td,th) {
+  padding-inline: clamp(2px, 1.5vw, 16px);
+}
+.markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) :is(td,th) code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) thead th {
-  background: var(--note-ink);
-  color: white;
+  background: var(--note-soft);
+  color: var(--note-ink);
   font-weight: 600;
-  border-color: #3a5675;
+  border-top: 2px solid var(--note-accent,#315eac);
+  border-bottom-color: #777;
 }
 .markdown-preview.markdown-preview table[data-note-table] thead th[style*="background-color"] {
   color: var(--note-ink);
@@ -173,7 +157,7 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
   background: white;
 }
 .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) tbody tr:nth-child(even) {
-  background: var(--note-stripe);
+  background: white;
 }
 .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) tbody tr:hover {
   background: var(--note-soft);
@@ -259,7 +243,26 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
 }
 .note-edit svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .markdown-preview .note-edit:hover { background: #e1ebf3; }
+.markdown-preview img[data-note-border="1"] {
+  outline: 1px solid #8996a5;
+}
+.note-border-toggle {
+  position: fixed;
+  z-index: 2147483646;
+  padding: 0 8px;
+  height: 29px;
+  background: white;
+  color: #15466b;
+  border: 1px solid #a6bdcf;
+  border-radius: 6px;
+  font: 14px/1.5 sans-serif;
+  box-shadow: 0 1px 4px #0002;
+  cursor: pointer;
+}
+.note-border-toggle[aria-pressed="true"] { background: #15466b; color: white; }
+.note-border-toggle:hover { border-color: #1264ba; }
 @media print {
+  .note-border-toggle,
   .markdown-preview .note-edit,
   .markdown-preview .note-back,
   .note-copy-button, .note-caption-action, .note-resize, a[data-path] { display: none !important; }
@@ -331,3 +334,10 @@ html body[for="html-export"]:not([data-presentation-mode]):not([html-show-sideba
 }
 .note-caption-dialog div { display: flex; justify-content: flex-end; gap: 8px; }
 .note-caption-dialog button { color: #132e4b; background: #ebf4ff; }
+
+html[data-note-level="0"] .markdown-preview.markdown-preview h1 {background:linear-gradient(#222,#222) left bottom/100% 3px no-repeat}
+html[data-note-level="0"] .markdown-preview.markdown-preview h3 {border-color:#888}
+html[data-note-level="0"] .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) thead th {background:#f4f4f4;border-top-color:#222}
+html[data-note-level="2"] .markdown-preview.markdown-preview h1 {background:linear-gradient(var(--note-blue),var(--note-blue)) left bottom/100% 3px no-repeat}
+html[data-note-level="2"] .markdown-preview.markdown-preview h2 {color:var(--note-blue);border-color:var(--note-blue)}
+html[data-note-level="2"] .markdown-preview.markdown-preview table:not(.note-sheet *, .jss_worksheet) thead th:not([style*="background-color"]) {background:var(--note-accent);color:var(--note-contrast)}

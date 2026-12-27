@@ -85,10 +85,24 @@ function updateState(){
 
 const picture=$('#picture'), canvasFrame=picture.querySelector('iframe');
 let renderedText, imageSaving=false, pasting=false;
+function toggleImageBorder(text,request){
+ // Use the resize patch's source range only, keeping the original width and other attributes.
+ const {start,end}=resizeImage(text,source,{...request,width:null});
+ const attrs=text.slice(start,end);
+ const flag='data-note-border=1';
+ if(!attrs)return {start,end,value:'{'+flag+'}'};
+ const body=attrs.slice(attrs.indexOf('{')+1,-1);
+ const tokens=body.matchAll(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g);
+ const found=[...tokens].find(t=>/^data-note-border=(?:1|"1"|'1')$/.test(t[0]));
+ if(!found)return {start:end-1,end:end-1,value:(body.trim()?' ':'')+flag};
+ const rest=(body.slice(0,found.index)+body.slice(found.index+found[0].length)).trim();
+ return {start,end,value:rest?attrs.slice(0,attrs.indexOf('{')+1)+rest+'}':''};
+}
 function patchPreview(kind, request){
  const text=ed.getValue();
  if(renderedText!==text)throw Error('プレビューの更新を待ってから操作してください。');
- const patch=kind==='table'?frame.contentWindow.noteTableModel.patch(text,request):
+ const patch=kind==='border'?toggleImageBorder(text,request):
+   kind==='table'?frame.contentWindow.noteTableModel.patch(text,request):
    kind==='caption'?caption(text,source,request):resizeImage(text,source,request);
  const {start,end,value}=patch;
  if(text.slice(start,end)===value)return;
@@ -413,6 +427,7 @@ ed.onDidScrollChange(e=>{if(e.scrollTopChanged)queueScroll(true)});
 frame.onload=async()=>{
  preview=frame.contentDocument;article=preview.querySelector('article');
  if(!article)return;
+ import("/assets/js/settings.js").then(m=>m.previewTheme(preview)).catch(console.error);
  new ResizeObserver(()=>{anchors=null}).observe(article);
  try{await installTools()}catch(e){alert(e.message);return}
  preview.addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault()});

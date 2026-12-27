@@ -53,6 +53,96 @@
   attach();
   new MutationObserver(attach).observe(document.body, {childList:true, subtree:true});
 
+  function contentWidth(root) {
+    const css = getComputedStyle(root);
+    return Math.floor(root.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)) - 1;
+  }
+  function visibleWidths(table) {
+    const cells = Array.from(table.rows[0].cells);
+    return window.noteTableModel.distribute(cells.map(cell => cell.getBoundingClientRect().width),
+      table.offsetWidth - 1);
+  }
+
+  // Hit zones sit over the right edges only. No controls are inserted into the table.
+  let target, drag;
+  const grips = [];
+  function hideGrip() {
+    if (drag) return;
+    grips.forEach(el=>el.remove());
+    grips.length = 0;
+    target = null;
+  }
+  function positionGrips() {
+    const rect = target.getBoundingClientRect();
+    grips.forEach((grip,i) => {
+      const edge = target.rows[0].cells[i].getBoundingClientRect().right;
+      grip.style.left = edge - 5 + 'px';
+      grip.style.top = rect.top + 'px';
+      grip.style.height = rect.height + 'px';
+    });
+  }
+  document.addEventListener('pointerover', event => {
+    if (drag || grips.includes(event.target)) return;
+    const table = event.target.closest('table');
+    if (table && target === table) return;
+    hideGrip();
+    if (editor || !known.has(table) || !window.noteTableModel) return;
+    target = table;
+    Array.from(table.rows[0].cells).forEach((cell,index) => {
+      const grip = document.createElement('div');
+      grip.className = 'note-table-grip';
+      grip.tabIndex = -1;
+      grip.title = (index+1)+'列目の幅を変更';
+      grip.onpointerdown = event => {
+        if (event.button !== 0 || drag || !table.isConnected) return;
+        event.preventDefault();
+        grip.focus({preventScroll:true});
+        grip.setPointerCapture(event.pointerId);
+        grip.classList.add('active');
+        const root = table.closest('.markdown-preview');
+        drag = {grip, index, id:event.pointerId, x:event.clientX, widths:visibleWidths(table),
+          limit:contentWidth(root), styles:[table,...table.rows[0].cells].map(el=>[el,el.style.cssText])};
+      };
+      grip.onpointermove = moveColumn;
+      grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = finishResize;
+      grips.push(grip);
+      document.body.append(grip);
+    });
+    positionGrips();
+  });
+  document.addEventListener('scroll',hideGrip,true);
+  window.addEventListener('resize',hideGrip);
+
+  function moveColumn(event) {
+    if (!drag || drag.id !== event.pointerId || !target.isConnected) return;
+    const {widths,index,x,limit} = drag;
+    const next = window.noteTableModel.resizeColumn(widths,index,event.clientX-x,limit);
+    if (next[index] === (drag.next || widths)[index]) return;
+    drag.next = next;
+    window.setNoteTableWidths(target,next);
+    positionGrips();
+  }
+  async function finishResize(event) {
+    if (!drag || (event.pointerId != null && drag.id !== event.pointerId)) return;
+    const {grip,id,next,widths,index,styles} = drag;
+    const table = target;
+    drag = null;
+    if (grip.hasPointerCapture(id)) grip.releasePointerCapture(id);
+    hideGrip();
+    if (!next || !table.isConnected) return;
+    if (event.type !== 'pointerup' || next[index] === widths[index]) {
+      for (const [el,style] of styles) el.style.cssText = style;
+      return;
+    }
+    try {
+      const request = await window.noteCaptionTable(table);
+      embedded.apply('table', {...request, resizeWidths:next});
+    } catch (error) { embedded.error(error.message); }
+  }
+  window.addEventListener('keydown', event => {
+    if (drag && event.key === 'Escape') finishResize(event);
+  });
+
   function resource(file) {
     return new Promise((resolve, reject) => {
       const css = file.endsWith('.css');
@@ -78,6 +168,7 @@
     if (!editor) return;
     const previous = editor;
     editor = null;
+    previous.fitObserver?.disconnect();
     if (embedded) delete embedded.commitTable;
     clearTimeout(previous.timer);
     previous.table.classList.remove('note-editing');
@@ -86,6 +177,7 @@
     window.jspreadsheet.destroy(previous.grid, true);
   }
   function mount(state, table) {
+    hideGrip();
     state.table = table;
     table.classList.add('note-editing');
     table.before(state.outside, state.panel);
@@ -111,27 +203,41 @@
       '<button data-do="column">＋ 列</button><button data-do="undo">元に戻す</button>' +
       '<button data-do="redo">やり直す</button><button data-do="bold"><b>太字</b></button>' +
       '<label>背景色 <input type="color" value="#fff1b8"></label>' +
+      '<button data-do="equal">列幅を均等に</button><button data-do="evenRows">行高を均等に</button>' +
+      '<button data-do="fit">ノート幅に合わせる</button><button data-do="auto">自動調整</button>' +
       '<a class="apply" role="button" tabindex="0" title="変更を反映">✓ 反映</a>' +
       '<button data-do="cancel" title="変更を破棄">× キャンセル</button></header>' +
       '<div class="sheet-scroll"><div></div></div><output>表の外をクリックしても反映できます。</output>';
     const grid = panel.querySelector('.sheet-scroll > div');
     const out = panel.querySelector('output');
     const {widths, heights, styles} = current.settings;
+    const displayed = visibleWidths(table);
+    const rowHeights = Array.from(table.rows,row=>row.offsetHeight);
     const columns = current.align.map((a,i) => ({
-      type:'text', width:widths[i] || Math.max(90, table.rows[0].cells[i].offsetWidth), align:a.endsWith(':') ? (a.startsWith(':') ? 'center' : 'right') : 'left',
+      type:'text', width:displayed[i], align:a.endsWith(':') ? (a.startsWith(':') ? 'center' : 'right') : 'left',
       noteAlign:a
     }));
     const state = {panel, outside, grid, source, index, root:table.closest('.markdown-preview')};
     editor = state;
     mount(state, table);
-    let initial, initialWidths;
+    let initial, initialWidths, autoWidths, widthAction;
     const sheet = window.jspreadsheet(grid, {
       parseFormulas:false, parseHTML:false, tabs:false, toolbar:false, allowExport:false,
       onload:() => requestAnimationFrame(() => {
         if (state !== editor) return;
         const values = snapshot();
         initialWidths = values.settings.widths;
+        if (!widths.length) autoWidths = initialWidths;
         initial = JSON.stringify(values);
+        const worksheet = grid.querySelector('.jss_worksheet');
+        if (worksheet) {
+          state.fitObserver = new ResizeObserver(() => {
+            const available = grid.parentElement.clientWidth - 14;
+            if (available > 0) grid.style.zoom = Math.min(1,available/(worksheet.offsetWidth+4));
+          });
+          state.fitObserver.observe(worksheet);
+          state.fitObserver.observe(panel);
+        }
         const target = sheet.getCellFromCoords(x, y);
         sheet.updateSelectionFromCoords(x,y,x,y);
         sheet.openEditor(target, false, event);
@@ -155,7 +261,45 @@
       for (const key of selection) sheet.setStyle(key, prop, value);
     };
     panel.querySelector('input').onchange = event => paint('background-color', event.target.value);
-    const actions = {row:()=>sheet.insertRow(), column:()=>sheet.insertColumn(), undo:()=>sheet.undo(),
+    function finishCell() {
+      const active = grid.querySelector('td.editor');
+      if (active) sheet.closeEditor(active,true);
+    }
+    function measureAuto() {
+      const sample = document.createElement('table');
+      sample.style.cssText = 'position:absolute;visibility:hidden;max-width:'+contentWidth(state.root)+'px';
+      sheet.getData().forEach((row,y) => {
+        const tr = sample.insertRow();
+        for (const value of row) {
+          const cell = document.createElement(y ? 'td' : 'th');
+          cell.textContent = value ?? '';
+          tr.append(cell);
+        }
+      });
+      state.root.append(sample);
+      try { return visibleWidths(sample); }
+      finally { sample.remove(); }
+    }
+    function sizeColumns(action) {
+      finishCell();
+      const sizes = sheet.getWidth().map(Number);
+      const limit = contentWidth(state.root);
+      const total = Math.min(limit,sizes.reduce((a,b)=>a+b,0));
+      const next = action==='auto' ? measureAuto() :
+        action==='equal' ? model.distribute(sizes.map(()=>1),total) : model.distribute(sizes,limit);
+      next.forEach((w,i)=>sheet.setWidth(i,w));
+      widthAction = action;
+      autoWidths = action==='auto' ? sheet.getWidth().map(Number) : null;
+    }
+    function evenRows() {
+      finishCell();
+      const rows = grid.querySelectorAll('.jss_worksheet tbody tr');
+      const height = Math.max(24,...rowHeights,...Array.from(rows,row=>row.offsetHeight));
+      sheet.getData().forEach((_,i)=>sheet.setHeight(i,height));
+    }
+    const actions = {equal:()=>sizeColumns('equal'), fit:()=>sizeColumns('fit'),
+      auto:()=>sizeColumns('auto'), evenRows,
+      row:()=>sheet.insertRow(), column:()=>sheet.insertColumn(), undo:()=>sheet.undo(),
       redo:()=>sheet.redo(), bold:()=>paint('font-weight','bold'), cancel:close};
     panel.querySelectorAll('button[data-do]').forEach(el => {
       el.onmousedown = e => e.preventDefault();
@@ -171,21 +315,30 @@
       }
       const settings = model.config({
         widths:sheet.getWidth().map(v => parseInt(v,10)),
-        heights:rows.map((_,i) => parseInt(sheet.getHeight(i),10)), styles
+        heights:rows.map((_,i) => parseInt(sheet.getHeight(i) || sheet.options.rows?.[i]?.height,10)), styles
       });
       return {rows, align, settings};
     }
     // The outside area and the explicit apply button both receive real clicks.
     function prepare() {
-      const active = grid.querySelector('td.editor');
-      if (active) sheet.closeEditor(active, true);
+      finishCell();
       const values = snapshot();
-      if (JSON.stringify(values) === initial) return false;
-      // A text edit alone should not lock auto-sized columns to the editor's width.
-      if (!widths.length && JSON.stringify(values.settings.widths) === JSON.stringify(initialWidths)) {
+      if (!widthAction && JSON.stringify(values) === initial) return false;
+      const sizes = values.settings.widths;
+      if (autoWidths && sizes.every((w,i)=>w===autoWidths[i])) {
         values.settings.widths = [];
+      } else if (!widthAction && sizes.length === initialWidths.length && sizes.every((w,i)=>w===initialWidths[i])) {
+        values.settings.widths = widths;
+      } else if (sizes.reduce((a,b)=>a+b,0)>contentWidth(state.root)) {
+        values.settings.widths = model.distribute(sizes,contentWidth(state.root));
       }
       const request = {source, index, original:current.raw.replace(/\r\n/g,'\n'), ...values};
+      // A width-only operation must not rewrite cells, styles or row heights.
+      const before = JSON.parse(initial);
+      before.settings.widths = values.settings.widths;
+      if (JSON.stringify(before) === JSON.stringify(values)) {
+        request.resizeWidths = values.settings.widths;
+      }
       const change = model.patch(text, request);
       if (change.value === current.raw) return false;
       embedded.apply('table', request);

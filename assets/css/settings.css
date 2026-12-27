@@ -1,0 +1,48 @@
+ :host{--a:var(--note-accent);--warm:var(--note-warm);--point:var(--note-point);--soft:color-mix(in srgb,var(--a) 10%,white);--face:var(--note-face);--sz:var(--note-size)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.grow{flex:1}
+.row,.modes{display:flex;align-items:center;gap:6px}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:0;display:inline-flex;align-items:center;justify-content:center;padding:7px 10px}
+button:hover{background:var(--soft)}
+button.primary{background:var(--a);color:var(--note-contrast);font-weight:bold}
+dialog::backdrop{background:#0003}
+#prefs .sheet-title{font-weight:bold}
+#prefs{border:1px solid #ddd;border-radius:16px;padding:0;width:min(690px,96vw);box-shadow:0 20px 80px #18203336;max-height:94dvh;overflow:hidden;color:#262626;background:white;font:14px/1.6 "Yu Gothic UI",Meiryo,sans-serif}
+#prefs[open]{display:flex;flex-direction:column}
+#prefs::backdrop{background:#15233930}
+#prefs button,#prefs select{border-radius:7px}
+#prefs .head,#prefs footer{padding:14px 21px;border-bottom:1px solid #e7e7e7;display:flex;gap:8px;align-items:center}
+.head strong{font-size:19px}.head small{font-size:11px;color:#666;background:#f2f2f2;padding:2px 8px;border-radius:6px}
+#prefs .body{display:flex;min-height:0;height:min(505px,68vh)}
+#prefs .menu{width:153px;flex:none;padding:14px 9px;background:#f7f8fa;border-right:1px solid #e7e7e7}
+.menu button{width:100%;justify-content:flex-start;margin-bottom:4px;font-weight:600}
+.menu button.on,#prefs .modes button.on{background:var(--soft);color:var(--note-text)}
+#prefs section{overflow:auto;padding:19px 24px;flex:1;min-width:0}
+#prefs h4{font-size:16px;margin:0 0 12px}
+#prefs .field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+#prefs label,.field>span{font-weight:600}
+#prefs select{padding:6px 10px;background:white;border:1px solid #ccc;max-width:65%}
+#prefs input[type=range]{accent-color:var(--note-text);width:130px}
+#prefs hr{border:none;border-top:1px solid #eee;margin:18px 0}
+#themes{display:flex;gap:10px}#themes button{background:var(--dot);width:25px;height:25px;border-radius:50%;padding:0;color:white;font-size:14px}
+#themes button.on{outline:2px solid var(--dot);outline-offset:3px}
+#themes button.on:after{content:'✓'}
+#prefs .picker{display:flex;align-items:center;gap:5px;border:1px solid #ddd;padding:3px 7px;border-radius:7px;font:12px monospace}
+#custom{width:24px;height:24px}
+#prefs .modes{border:1px solid #ddd;border-radius:8px;padding:2px}
+#prefs .modes button{font-size:13px;padding:4px 12px}
+#prefs .sample{border:1px solid #ddd;border-radius:9px;padding:13px 16px;font:var(--sz)/1.6 var(--face)}
+.sample strong{display:block;border-bottom:2px solid var(--a);margin-bottom:6px;padding-bottom:5px}.sample strong span{color:var(--note-text)}
+.sample div{margin-top:9px;padding:6px 10px;border-left:3px solid var(--point);background:var(--warm);font-size:.86em}.sample b{color:var(--point)}
+#prefs footer{border-top:1px solid #e5e5e5;border-bottom:0}#prefs footer button{padding:7px 13px}
+#prefs footer .primary{padding:7px 24px}
+#prefs .quiet{color:#636b78;font-size:12px;line-height:1.65;margin:5px 0 10px}
+.keyrow{display:flex;align-items:center;gap:5px;padding:7px 0;border-top:1px solid #eee;font-size:13px}
+.keyrow button{padding:4px 7px}.keyrow button.bind{font:600 12px/1.7 "Segoe UI",sans-serif;min-width:124px;background:#fafafa;border:1px solid #ddd}
+.keyrow button.listening{color:var(--note-text);outline:2px solid var(--a)}
+#notice{color:#aa361e;font-size:12px;position:sticky;top:0;background:white}
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);padding:10px 17px;background:#20242c;color:white;border-radius:10px}
+#page h1{font-size:2.125em}#page h2{font-size:1.44em}#page h3{font-size:1.125em}#page table{font-size:.875em}#page .memo{font-size:.94em}
+@media(max-width:690px){#prefs .body{flex-direction:column; height:72dvh}#prefs .menu{display:flex;width:auto;padding:5px}#prefs .menu button{justify-content:center;margin:0}#prefs section{padding:12px}#prefs .field{flex-wrap:wrap}#prefs footer{padding:9px 4px;gap:2px}#prefs footer button{font-size:12px;padding:7px}#themes{gap:7px}.keyrow button.bind{min-width:98px}.keyrow{font-size:12px}}

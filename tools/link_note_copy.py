@@ -81,15 +81,10 @@ def decorate_export(html, src):
     return html[:index] + tag + html[index:]
 
 
-def note_files(include_examples=True):
-    directories = [ROOT / "notes"]
-    if include_examples:
-        directories.append(ROOT / "examples")
-    for directory in directories:
-        if directory.exists():
-            for path in directory.rglob("*.html"):
-                if path.resolve() == path and (directory.name == "examples" or path.with_suffix(".md").is_file()):
-                    yield path
+def note_files():
+    for path in (ROOT / "notes").rglob("*.html"):
+        if path.resolve() == path and path.with_suffix(".md").is_file():
+            yield path
 
 
 def markdown_signature():
@@ -118,7 +113,7 @@ def refresh_catalog():
     update_catalog.main()
 
 
-def watch(stop=None, *, include_examples=True):
+def watch(stop=None):
     stop = stop or threading.Event()
     previous = {}
     completed = {}
@@ -139,7 +134,7 @@ def watch(stop=None, *, include_examples=True):
         pending_catalog = signature
 
         present = set()
-        for path in note_files(include_examples):
+        for path in note_files():
             try:
                 stat = path.stat()
                 signature = (stat.st_mtime_ns, stat.st_size)
